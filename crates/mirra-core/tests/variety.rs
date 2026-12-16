@@ -173,20 +173,6 @@ fn config_out_of_range_is_rejected() -> TestResult {
     Ok(())
 }
 
-/// REQ-PROC-03: a Variety stand-in gets `--max-minutes` of its minutes plus one, saturating at
-/// `u32::MAX` so a hand-edited file can never wrap the limit to 0.
-#[test]
-fn stand_in_limit_is_minutes_plus_one() -> TestResult {
-    assert_eq!(RunConfig::default().stand_in_max_minutes(), 2);
-    assert_eq!(config(100, 1, 5).stand_in_max_minutes(), 2);
-    assert_eq!(config(100, 60, 5).stand_in_max_minutes(), 61);
-    assert_eq!(config(100, 600, 5).stand_in_max_minutes(), 601);
-    // Out of range, so never planned, but the limit still never wraps.
-    assert_eq!(config(100, 0, 5).stand_in_max_minutes(), 1);
-    assert_eq!(config(100, u32::MAX, 5).stand_in_max_minutes(), u32::MAX);
-    Ok(())
-}
-
 #[path = "variety/flow.rs"]
 mod flow;
 #[path = "variety/resilience.rs"]

@@ -6,6 +6,7 @@
 
 mod disk;
 
+use std::collections::HashSet;
 use std::path::Path;
 
 use serde::{Deserialize, Deserializer, Serialize};
@@ -23,7 +24,8 @@ pub const SETTINGS_PATH: &str = "settings.json";
 pub const SETTINGS_BAD_PATH: &str = "settings.bad.json";
 /// Where the Variety run in progress is saved, relative to the data root.
 pub const VARIETY_PATH: &str = "variety.json";
-/// Where a run file that does not parse, or holds a config out of range, is kept.
+/// Where a run file that does not parse, holds a config out of range, or has a shape
+/// `Run::phase_is_consistent` refuses, is kept.
 pub const VARIETY_BAD_PATH: &str = "variety.bad.json";
 /// How many recent games `push_recent` keeps.
 pub const RECENT_LIMIT: usize = 5;
@@ -32,18 +34,25 @@ pub const RECENT_LIMIT: usize = 5;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ThemeChoice {
+    /// Follows Windows: Daylight in light mode, Mirage in dark mode.
     #[default]
     System,
+    /// The default dark theme, with a violet accent.
     Mirage,
+    /// The light theme.
     Daylight,
+    /// True black, for OLED screens.
     Oled,
+    /// Dark, with a rose accent.
     Dusk,
+    /// Dark, with a teal accent.
     Aurora,
 }
 
 /// A missing field takes its default, so an older or newer file still loads. Two fields that
-/// only steer behavior also take their default when their value does not fit: an unknown theme
-/// and a Library limit of 0. Any other value that does not fit sets the whole file aside, so a
+/// only steer behavior also take their default when their value does not fit: a theme value
+/// that names no known theme, and a Library limit of 0. Repeats in the id lists are dropped and
+/// `recent` is cut to five. Any other value that does not fit sets the whole file aside, so a
 /// damaged list of played or recent games is kept in `settings.bad.json`, never dropped.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -160,9 +169,9 @@ pub fn record_finished(settings: &mut Settings, game_id: u64, minutes: u32) {
     settings.tracked_minutes = settings.tracked_minutes.saturating_add(u64::from(minutes));
 }
 
-/// The saved run. Missing, or cleared by `clear_run`: `None`. Does not parse, or holds a config
-/// `RunConfig::validate` refuses: renamed to `variety.bad.json`, then `None`. Any other read
-/// error is returned.
+/// The saved run. Missing, or cleared by `clear_run`: `None`. Does not parse, holds a config
+/// `RunConfig::validate` refuses, or a phase `Run::phase_is_consistent` refuses: renamed to
+/// `variety.bad.json`, then `None`. Any other read error is returned.
 pub fn load_run(fs: &dyn Fs) -> Result<Option<Run>, StoreError> {
     let saved = load_json(fs, VARIETY_PATH, VARIETY_BAD_PATH, parse_run)?;
     Ok(saved.flatten())
@@ -181,17 +190,29 @@ pub fn clear_run(fs: &dyn Fs) -> Result<(), StoreError> {
 }
 
 /// Only an object is read as settings, because serde would fill the fields of an array by
-/// position.
+/// position. Repeats in the id lists are dropped and `recent` is cut to `RECENT_LIMIT`, as the
+/// functions that fill them would have done, so a hand-edited list never shows a game twice.
 fn parse_settings(bytes: &[u8]) -> Option<Settings> {
     let fields: serde_json::Map<String, Value> = serde_json::from_slice(bytes).ok()?;
-    serde_json::from_value(Value::Object(fields)).ok()
+    let mut settings: Settings = serde_json::from_value(Value::Object(fields)).ok()?;
+    for ids in [
+        &mut settings.pinned,
+        &mut settings.recent,
+        &mut settings.played,
+    ] {
+        let mut seen = HashSet::new();
+        ids.retain(|&id| seen.insert(id));
+    }
+    settings.recent.truncate(RECENT_LIMIT);
+    Some(settings)
 }
 
-/// A hand-edited or damaged file can hold a config `plan` would refuse, such as 0 minutes or more
-/// minutes than a stand-in limit can hold, and the run must not resume on it.
+/// A hand-edited or damaged file can hold a config `plan` would refuse, such as 0 minutes, or a
+/// shape no run function makes, such as a current game that already finished, and the run must
+/// not resume on either.
 fn parse_run(bytes: &[u8]) -> Option<Option<Run>> {
     match serde_json::from_slice::<Option<Run>>(bytes).ok()? {
-        Some(run) if run.config.validate().is_err() => None,
+        Some(run) if run.config.validate().is_err() || !run.phase_is_consistent() => None,
         saved => Some(saved),
     }
 }

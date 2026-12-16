@@ -202,7 +202,8 @@ fn corrupt_session_file_is_kept_aside() -> TestResult {
     );
     assert_eq!(flaky.inner.write_count(), 0);
 
-    // A corrupt file that cannot be moved aside is reported instead of overwritten.
+    // A corrupt file that cannot be moved aside is reported as such, never as unreadable, and
+    // is not overwritten.
     let flaky = FlakyFs {
         inner: MemFs::new(base_time()),
         read_error: None,
@@ -218,10 +219,7 @@ fn corrupt_session_file_is_kept_aside() -> TestResult {
     };
     let result = Tracker::open(&env, games_root());
     assert!(
-        matches!(
-            &result,
-            Err(TrackerError::SessionUnreadable(FsError::Io(_)))
-        ),
+        matches!(&result, Err(TrackerError::SessionSetAside(FsError::Io(_)))),
         "{result:?}"
     );
     assert_eq!(

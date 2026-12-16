@@ -21,8 +21,8 @@ pub use exe_safety::{is_safe_relative, pick_launch_executable};
 pub use gamelist::{ListError, parse_detectable};
 pub use model::{Executable, Game, LaunchTarget};
 pub use process::{
-    Cleanup, Opened, ProcError, ProcHandle, ProcId, ProcessApi, Running, StartRequest, StopResult,
-    Tracker, TrackerEnv, TrackerError, cleanup_leftovers,
+    Cleanup, Opened, ProcError, ProcHandle, ProcId, ProcessApi, Running, StartRequest, Started,
+    StopResult, Tracker, TrackerEnv, TrackerError, cleanup_leftovers,
 };
 pub use search::SearchIndex;
 pub use store::{DiskFs, Settings, StoreError, ThemeChoice, load_settings, save_settings};

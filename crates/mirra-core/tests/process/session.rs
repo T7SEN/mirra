@@ -32,6 +32,7 @@ fn session_file_written_on_start_and_stop() -> TestResult {
             result,
             Err(TrackerError::SessionNotSaved {
                 still_running: false,
+                found: Some(StopResult::Stopped),
                 ..
             })
         ),
@@ -59,6 +60,7 @@ fn unsaved_session_stops_new_stand_in() -> TestResult {
             result,
             Err(TrackerError::SessionNotSaved {
                 still_running: false,
+                found: Some(StopResult::Stopped),
                 error: FsError::Io(_),
             })
         ),
@@ -86,6 +88,7 @@ fn unsaved_session_stops_new_stand_in() -> TestResult {
             result,
             Err(TrackerError::SessionNotSaved {
                 still_running: true,
+                found: None,
                 ..
             })
         ),
@@ -206,5 +209,50 @@ fn failed_terminate_in_stop_leaves_file_alone() -> TestResult {
     );
     assert_eq!(world.fs.write_count(), after_start);
     assert_eq!(tracker.current(), Some(&running));
+    Ok(())
+}
+
+/// REQ-PROC-05: a stop whose save fails still says what it found, so the shell can tell a stand-in
+/// it ended from one that was already gone or whose PID another program holds now.
+#[test]
+fn failed_stop_save_says_what_it_found() -> TestResult {
+    let world = World::new();
+    let (mut tracker, _) = world.open()?;
+
+    let running = world.start(&mut tracker, GAME_A)?;
+    world.api.exit(running.proc.pid);
+    world.fs.set_fail_writes(true);
+    let result = tracker.stop(&world.env(), GAME_A);
+    assert!(
+        matches!(
+            result,
+            Err(TrackerError::SessionNotSaved {
+                still_running: false,
+                found: Some(StopResult::AlreadyGone),
+                ..
+            })
+        ),
+        "{result:?}"
+    );
+
+    world.fs.set_fail_writes(false);
+    let running = world.start(&mut tracker, GAME_A)?;
+    world.api.exit(running.proc.pid);
+    world.api.insert(running.proc.pid, running.proc.created + 1);
+    world.fs.set_fail_writes(true);
+    let result = tracker.stop(&world.env(), GAME_A);
+    assert!(
+        matches!(
+            result,
+            Err(TrackerError::SessionNotSaved {
+                still_running: false,
+                found: Some(StopResult::NotOurs),
+                ..
+            })
+        ),
+        "{result:?}"
+    );
+    assert!(world.api.is_running(running.proc.pid));
+    assert!(world.api.terminates().is_empty());
     Ok(())
 }

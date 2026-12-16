@@ -46,7 +46,7 @@ fn cleared_run_loads_as_none() -> TestResult {
 
     let gap = Run {
         phase: Phase::Gap {
-            index: 2,
+            index: 1,
             left_ms: 5_000,
         },
         ..paused_run()

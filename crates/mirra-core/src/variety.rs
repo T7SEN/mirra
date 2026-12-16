@@ -205,6 +205,39 @@ pub fn plan(
     })
 }
 
+impl Run {
+    /// True when the run has a shape the run functions produce: the finished games are the queue
+    /// up to the current one, a game still playing has time left, a pause holds a playing game
+    /// or a gap, and a gap never owes more than the configured wait. A hand-edited file outside
+    /// that, such as a pause around a finished run, would replay games already counted.
+    pub fn phase_is_consistent(&self) -> bool {
+        let mut seen = HashSet::new();
+        if !self.queue.iter().all(|&id| seen.insert(id)) {
+            return false;
+        }
+        let done_before = |index: usize| self.queue.get(..index) == Some(self.finished.as_slice());
+        let playing =
+            |index: usize, played_ms: u64| done_before(index) && played_ms < self.config.play_ms();
+        let gap =
+            |index: usize, left_ms: u64| done_before(index) && left_ms <= self.config.gap_ms();
+        match &self.phase {
+            Phase::Idle => self.finished.is_empty(),
+            Phase::Playing { index, played_ms } => playing(*index, *played_ms),
+            Phase::Gap { index, left_ms } => gap(*index, *left_ms),
+            Phase::Paused(inner) => match inner.as_ref() {
+                Phase::Playing { index, played_ms } => playing(*index, *played_ms),
+                Phase::Gap { index, left_ms } => gap(*index, *left_ms),
+                Phase::Idle | Phase::Paused(_) | Phase::Done | Phase::Failed { .. } => false,
+            },
+            Phase::Done => self.finished == self.queue,
+            Phase::Failed { game_id } => {
+                let index = self.finished.len();
+                done_before(index) && self.queue.get(index) == Some(game_id)
+            }
+        }
+    }
+}
+
 /// The game the run is playing or paused on, if any.
 pub fn current_game(run: &Run) -> Option<u64> {
     let index = match &run.phase {

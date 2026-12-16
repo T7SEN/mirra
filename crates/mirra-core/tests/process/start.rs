@@ -6,6 +6,7 @@
 use std::ffi::OsString;
 
 use crate::common::hours;
+use mirra_core::RunConfig;
 use mirra_core::process::{LIBRARY_DEFAULT_MAX_MINUTES, stand_in_args};
 
 use super::*;
@@ -34,7 +35,7 @@ fn start_passes_args() -> TestResult {
         max_minutes: 61,
     };
 
-    let running = tracker.start(&world.env(), &req)?;
+    let running = tracker.start(&world.env(), &req)?.running;
 
     let spawns = world.api.spawns();
     let [call] = spawns.as_slice() else {
@@ -192,5 +193,26 @@ fn failed_check_blocks_next_start() -> TestResult {
     assert!(world.api.is_running(first.proc.pid));
     assert_eq!(tracker.current(), Some(&first));
     assert_eq!(world.fs.write_count(), after_start);
+    Ok(())
+}
+
+fn variety_config(minutes: u32) -> RunConfig {
+    RunConfig {
+        minutes,
+        ..RunConfig::default()
+    }
+}
+
+/// REQ-PROC-03: a Variety stand-in gets `--max-minutes` of its minutes plus one, saturating at
+/// `u32::MAX` so a hand-edited file can never wrap the limit to 0.
+#[test]
+fn stand_in_limit_is_minutes_plus_one() -> TestResult {
+    assert_eq!(RunConfig::default().stand_in_max_minutes(), 2);
+    assert_eq!(variety_config(1).stand_in_max_minutes(), 2);
+    assert_eq!(variety_config(60).stand_in_max_minutes(), 61);
+    assert_eq!(variety_config(600).stand_in_max_minutes(), 601);
+    // Out of range, so never planned, but the limit still never wraps.
+    assert_eq!(variety_config(0).stand_in_max_minutes(), 1);
+    assert_eq!(variety_config(u32::MAX).stand_in_max_minutes(), u32::MAX);
     Ok(())
 }

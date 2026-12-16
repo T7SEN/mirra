@@ -59,7 +59,9 @@ pub enum Opened<'a> {
     /// No process holds the PID, or the one there has already exited.
     Gone,
     /// A process holds the PID but Windows refused to open it. Stand-ins run as the same user
-    /// as Mirra, so Mirra can always open its own; this one is someone else's.
+    /// as Mirra, so Mirra opens its own, unless that one runs at a higher integrity level (a
+    /// Mirra once run as administrator). Either way it is left alone, and a stand-in that is
+    /// still Mirra's exits by itself at its `--max-minutes`.
     Denied,
     /// A handle to the process holding the PID, kept open while it is checked and ended.
     Open(Box<dyn ProcHandle + 'a>),
@@ -117,15 +119,23 @@ pub enum TrackerError {
     #[error("the running game could not be stopped: {0}")]
     PreviousNotStopped(ProcError),
     /// The session file could not be read for a reason other than a missing file. No tracker
-    /// exists then, so the shell offers to set the file aside and open the tracker again.
+    /// exists then, and the file is left as it was.
     #[error("the session file could not be read: {0}")]
     SessionUnreadable(FsError),
+    /// The session file was read but does not parse, and renaming it to `session.bad.json`
+    /// failed. No tracker exists then, and the file is left in place, never overwritten.
+    #[error("the damaged session file could not be set aside: {0}")]
+    SessionSetAside(FsError),
     /// The session file could not be written. `still_running` says whether the stand-in the
     /// call was about is running now.
     #[error("the session file could not be saved: {error}")]
     SessionNotSaved {
         /// True while the tracker still holds a record for the stand-in the call was about.
         still_running: bool,
+        /// What stopping that stand-in found, so the shell can say "stopped" or "already gone"
+        /// next to the failed save: the stop of `Tracker::stop`, or after a start the stop of the
+        /// new stand-in. `None` when that stop failed.
+        found: Option<StopResult>,
         /// Why the write failed.
         error: FsError,
     },
@@ -157,6 +167,17 @@ pub struct StartRequest<'a> {
     pub max_minutes: u32,
 }
 
+/// A start that went through: the stand-in now running, and what the retry of the leftovers
+/// found on the way, so the shell can log leftovers it could still not stop.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Started {
+    /// The stand-in the start launched, as the session file lists it.
+    pub running: Running,
+    /// The leftovers tried again before the spawn. Its `save_error` is always `None`, because a
+    /// failed save fails the start instead.
+    pub retried: Cleanup,
+}
+
 /// What a cleanup did with the entries of a session list.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Cleanup {
@@ -167,7 +188,8 @@ pub struct Cleanup {
     /// Entries whose PID another process holds now, left alone.
     pub not_ours: usize,
     /// Entries whose check or terminate call failed. They stay in the session file, so the next
-    /// start tries again; each still exits by itself at its `--max-minutes`.
+    /// start tries again; each still exits by itself at its `--max-minutes`. After `stop_all` a
+    /// current stand-in listed here stays current, and a start stops it first as usual.
     pub kept: Vec<Running>,
     /// Set when the session file could not be rewritten after the cleanup.
     pub save_error: Option<FsError>,
@@ -189,16 +211,23 @@ fn stop_matching(api: &dyn ProcessApi, proc: ProcId) -> Result<StopResult, ProcE
     }
 }
 
+impl Cleanup {
+    /// Counts what one stop found; an entry whose stop failed is kept, so it is tried again.
+    fn record(&mut self, entry: &Running, result: Result<StopResult, ProcError>) {
+        match result {
+            Ok(StopResult::Stopped) => self.stopped += 1,
+            Ok(StopResult::AlreadyGone) => self.already_gone += 1,
+            Ok(StopResult::NotOurs) => self.not_ours += 1,
+            Err(_) => self.kept.push(entry.clone()),
+        }
+    }
+}
+
 /// Stops each entry whose PID and creation time still match, and only those.
 pub fn cleanup_leftovers(api: &dyn ProcessApi, session: &[Running]) -> Cleanup {
     let mut cleanup = Cleanup::default();
     for entry in session {
-        match stop_matching(api, entry.proc) {
-            Ok(StopResult::Stopped) => cleanup.stopped += 1,
-            Ok(StopResult::AlreadyGone) => cleanup.already_gone += 1,
-            Ok(StopResult::NotOurs) => cleanup.not_ours += 1,
-            Err(_) => cleanup.kept.push(entry.clone()),
-        }
+        cleanup.record(entry, stop_matching(api, entry.proc));
     }
     cleanup
 }

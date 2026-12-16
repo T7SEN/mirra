@@ -164,8 +164,9 @@ pub fn resume(run: &mut Run) -> Vec<Action> {
 
 /// Called by the shell when the tracker returned an error for a `Start`. The run pauses with its
 /// time and restart count kept, so the user can resume once the cause is fixed and the error is
-/// never counted as the stand-in dying. No `Stop` is asked for, because nothing started. Outside
-/// `Playing` it changes nothing.
+/// never counted as the stand-in dying. No `Stop` is asked for: either nothing started, or the
+/// error is `SessionNotSaved` with `still_running: true`, and then the shell calls
+/// `Tracker::stop` itself. Outside `Playing` it changes nothing.
 pub fn start_failed(run: &mut Run) -> Vec<Action> {
     if !matches!(run.phase, Phase::Playing { .. }) {
         return Vec::new();

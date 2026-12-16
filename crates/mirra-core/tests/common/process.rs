@@ -32,6 +32,7 @@ pub struct FakeProcessApi {
     fail_open: Cell<bool>,
     fail_query: Cell<bool>,
     fail_terminate: Cell<bool>,
+    stuck: RefCell<HashSet<u32>>,
 }
 
 impl FakeProcessApi {
@@ -48,6 +49,7 @@ impl FakeProcessApi {
             fail_open: Cell::new(false),
             fail_query: Cell::new(false),
             fail_terminate: Cell::new(false),
+            stuck: RefCell::new(HashSet::new()),
         }
     }
 
@@ -89,6 +91,12 @@ impl FakeProcessApi {
         self.fail_terminate.set(fail);
     }
 
+    /// Makes `terminate` fail for `pid` alone, so one test can mix stops that work with one that
+    /// does not.
+    pub fn stick(&self, pid: u32) {
+        self.stuck.borrow_mut().insert(pid);
+    }
+
     pub fn spawns(&self) -> Vec<SpawnCall> {
         self.spawns.borrow().clone()
     }
@@ -126,7 +134,7 @@ impl ProcHandle for FakeHandle<'_> {
 
     fn terminate(&self) -> Result<(), ProcError> {
         self.api.terminates.borrow_mut().push(self.pid);
-        if self.api.fail_terminate.get() {
+        if self.api.fail_terminate.get() || self.api.stuck.borrow().contains(&self.pid) {
             return Err(ProcError::Terminate(
                 "terminate refused by the test".to_owned(),
             ));

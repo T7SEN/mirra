@@ -31,9 +31,21 @@ fn kept_leftover_is_retried_on_start() -> TestResult {
     world.api.exit(300);
     world.api.insert(300, 70);
 
-    let running = world.start(&mut tracker, GAME_B)?;
+    let started = world.start_reporting(&mut tracker, GAME_B)?;
+    let running = started.running;
 
     assert_eq!(world.api.terminates(), vec![100, 200, 300, 100]);
+    // The start reports what the retry found, so the shell can log it.
+    assert_eq!(
+        started.retried,
+        Cleanup {
+            stopped: 1,
+            already_gone: 1,
+            not_ours: 1,
+            kept: Vec::new(),
+            save_error: None,
+        }
+    );
     assert!(!world.api.is_running(100));
     assert!(world.api.is_running(300));
     assert_eq!(world.api.spawns().len(), 1);

@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 use common::{FakeClock, FakeProcessApi, MemFs, base_time};
 use mirra_core::process::{SESSION_PATH, StartRequest};
 use mirra_core::{
-    Cleanup, Executable, Game, LaunchTarget, ProcError, ProcId, Running, StopResult, Tracker,
-    TrackerEnv, TrackerError,
+    Cleanup, Executable, Game, LaunchTarget, ProcError, ProcId, Running, Started, StopResult,
+    Tracker, TrackerEnv, TrackerError,
 };
 
 type TestResult = Result<(), Box<dyn Error>>;
@@ -82,7 +82,14 @@ impl World {
         Tracker::open(&self.env(), games_root())
     }
 
+    /// Starts the test stand-in for `id` and keeps only the record it runs as.
     fn start(&self, tracker: &mut Tracker, id: u64) -> Result<Running, TrackerError> {
+        self.start_reporting(tracker, id)
+            .map(|started| started.running)
+    }
+
+    /// Starts the test stand-in for `id`, keeping what the start reports.
+    fn start_reporting(&self, tracker: &mut Tracker, id: u64) -> Result<Started, TrackerError> {
         let game = game(id);
         let target = target();
         let req = StartRequest {
@@ -230,3 +237,5 @@ mod session;
 mod start;
 #[path = "process/startup.rs"]
 mod startup;
+#[path = "process/stop_all.rs"]
+mod stop_all;

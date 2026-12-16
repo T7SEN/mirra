@@ -116,3 +116,15 @@ fn zero_library_limit_reads_as_default() -> TestResult {
     }
     Ok(())
 }
+
+/// REQ-STORE-02: repeats in the pinned, recent and played lists are dropped on load, first copy
+/// kept, and a recent list longer than five keeps its five newest, as `push_recent` would have.
+#[test]
+fn repeated_ids_are_dropped_on_load() -> TestResult {
+    let loaded =
+        load_kept(r#"{"pinned":[7,7,8],"recent":[1,2,1,3,4,5,6,7],"played":[10,11,10,12,11]}"#)?;
+    assert_eq!(loaded.pinned, vec![7, 8]);
+    assert_eq!(loaded.recent, vec![1, 2, 3, 4, 5]);
+    assert_eq!(loaded.played, vec![10, 11, 12]);
+    Ok(())
+}
