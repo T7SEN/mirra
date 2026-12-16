@@ -1,0 +1,25 @@
+{
+  "name": "mirra",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": "26.15.0"
+  },
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "typecheck": "pnpm --filter mirra-ui typecheck && tsc -p scripts/tsconfig.json",
+    "lint": "pnpm --filter mirra-ui lint && prettier --check app/ui scripts",
+    "format": "prettier --write app/ui scripts",
+    "test": "pnpm --filter mirra-ui test",
+    "e2e": "pnpm --filter mirra-ui e2e",
+    "contrast": "node scripts/check-contrast.ts",
+    "budget": "node scripts/budget.ts",
+    "build": "pnpm --filter mirra-ui build"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "prettier": "3.10.3",
+    "typescript": "7.0.2"
+  }
+}
