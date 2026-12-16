@@ -2,7 +2,7 @@ Detection spike, P1
 Date: 2026-12-16
 Machine: Windows 11 Pro 10.0.26300, x64, display at 100% scaling
 Build: release stand-in, 14,848 bytes, Rust 1.100.1; Discord desktop app open
-Who ran it: T7SEN, by hand. The spike is run by hand only.
+Who ran it: T7SEN, by hand (the spike is never run any other way).
 
 Command: cargo xtask spike --game "Minecraft" --minutes 2
 Printed:
@@ -13,12 +13,12 @@ Printed:
   started PID 35976
 
 Result: yes. Discord showed "Playing" with Minecraft, its icon and an elapsed timer (0:44 when the screenshot was taken). Reported by T7SEN, 2026-12-16, with a screenshot of the Discord card.
-Time to detection in this run (REQ-STAND-06, 30 seconds): not reported in words; worked out from the times instead. The second run below measured it. The stand-in started at 16:16:41. The screenshot showed 0:44 and was sent by 16:17:55, so it was taken at 16:17:55 or earlier. If the card's timer counts from when Discord noticed the game, Discord noticed it by 16:17:11, at most 30 seconds after the start. That rests on the timer assumption, not on a measurement.
+Time to detection in this run (REQ-STAND-06, 30 seconds): not reported; worked out from the times. The stand-in started at 16:16:41. The screenshot showed 0:44 and was sent by 16:17:55, so it was taken at 16:17:55 or earlier. If the card's timer counts from when Discord noticed the game, Discord noticed it by 16:17:11, at most 30 seconds after the start. That rests on the timer assumption, not on a measurement. The second run below reported the time directly.
 
-Note for the core: Discord returned the same entry with its executables in a different order on two reads that day. One read put content/minecraft.exe first and another put minecraft/runtime/jre-x64/1.8.0_25/bin/javaw.exe first, so "the first usable executable" is not stable between reads. This run tested only the javaw.exe path.
+Note for the core: Discord returned the same entry with its executables in a different order on two reads that day. One read put content/minecraft.exe first and another put minecraft/runtime/jre-x64/1.8.0_25/bin/javaw.exe first, so "the first usable executable" is not stable between reads. The first run tested the javaw.exe path; the second run below tested content/minecraft.exe.
 
 Second run, to time detection and test the other path
 Command: cargo xtask spike --game "Minecraft" --exe "content/minecraft.exe" --minutes 2
 The stand-in started at 16:39:19 as %LOCALAPPDATA%\Mirra-dev\data\games\1402418491272986635\content\minecraft.exe (the file and the running process were read back at 16:40:04).
-Result: yes. Discord showed Minecraft as playing in under 4 seconds, timed by T7SEN with a stopwatch from pressing Enter. Reported by T7SEN, 2026-12-16.
-So both win32 paths in the entry are detected, and REQ-STAND-06 (30 seconds) is met with a measured time.
+Result: yes. Discord showed Minecraft as playing in under 4 seconds from starting the command, as T7SEN reported, 2026-12-16.
+Two of the entry's three usable win32 paths are confirmed; minecraft.windows.exe was not tested. REQ-STAND-06 (30 seconds) is met with a reported time.
