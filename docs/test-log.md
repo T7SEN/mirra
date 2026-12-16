@@ -80,3 +80,21 @@ One row per gate command, written after the command ran. Raw output worth keepin
 | 2026-12-16 | P1, run 2 | Path and name, copy rules, placeholder, tracked files and private terms scans | pass, 0 hits each | |
 | 2026-12-16 | P1, run 2 | Plain-language pass on changed text | done | No change needed |
 | 2026-12-16 | P1 | `cargo xtask spike --game "Minecraft" --minutes 2`, run by hand with Discord open | pass, reported by T7SEN | Discord showed "Playing" Minecraft for the stand-in at `minecraft/runtime/jre-x64/1.8.0_25/bin/javaw.exe` (REQ-STAND-06). Seconds to first show not reported; the start time and the card's 0:44 timer put it at 30 s or less, if the timer counts from detection. docs/results/2026-12-16-detection-spike.txt |
+| 2026-12-16 | P1, run 3 | `cargo fmt --all --check` | pass, exit 0 | After the follow-up fixes: stand-in exit code, older dark title bar, name cap in UTF-16 units, `spike --exe` |
+| 2026-12-16 | P1, run 3 | `cargo clippy --workspace --all-targets -- -D warnings` | pass, exit 0 | The same 13 cargo `unused_workspace_dependencies` warnings |
+| 2026-12-16 | P1, run 3 | `cargo test --workspace` | pass, exit 0 | 65 tests: 18 stand-in argument tests, 47 xtask tests |
+| 2026-12-16 | P1, run 3 | `cargo test -p mirra-core --release --test search -- --ignored` | not yet defined (P2) | exit 101, "no test target named `search`" |
+| 2026-12-16 | P1, run 3 | `pnpm typecheck` | pass, exit 0 | |
+| 2026-12-16 | P1, run 3 | `pnpm lint` | pass, exit 0 | |
+| 2026-12-16 | P1, run 3 | `pnpm test` | pass, exit 0 | 1 of 1 |
+| 2026-12-16 | P1, run 3 | `pnpm e2e` | pass, exit 0 | 4 of 4 with axe |
+| 2026-12-16 | P1, run 3 | `pnpm contrast` | pass, exit 0 | 63 of 63 |
+| 2026-12-16 | P1, run 3 | `pnpm budget` | pass, exit 0 | Stand-in 14,848 bytes, limit 30,720 (REQ-STAND-04, REQ-PERF-06); no installer built yet |
+| 2026-12-16 | P1, run 3 | `cargo xtask stand-in-size` | pass, exit 0 | 14,848 bytes |
+| 2026-12-16 | P1, run 3 | `cargo tree -p mirra-stand-in -e normal` | pass, exit 0 | windows-sys 0.101.0 and windows-link 0.101.0 only (REQ-STAND-05) |
+| 2026-12-16 | P1, run 3 | `dumpbin /imports` on the release stand-in | pass, exit 0 | kernel32, gdi32, user32, gdiplus, dwmapi; no network library (REQ-STAND-05) |
+| 2026-12-16 | P1, run 3 | `cargo metadata --locked` | pass, exit 0 | REQ-DEV-01 |
+| 2026-12-16 | P1, run 3 | Test stand-in window, `mirra-selftest.exe --max-minutes 1`, fifth run | pass | Closed itself after 60.1 s with exit code 0 (REQ-STAND-03); dark title bar and layout as before |
+| 2026-12-16 | P1, run 3 | `cargo xtask spike --game "Minecraft" --dry-run`, and again with `--exe "content/minecraft.exe"` | pass, exit 0 each | Without `--exe` this read picked the javaw.exe path; with it, `content/minecraft.exe`. Creates, copies and starts nothing |
+| 2026-12-16 | P1, run 3 | Path and name, copy rules, placeholder, tracked files and private terms scans | pass, 0 hits each | |
+| 2026-12-16 | P1 | `cargo xtask spike --game "Minecraft" --exe "content/minecraft.exe" --minutes 2`, run by hand with Discord open | pass, reported by T7SEN | Discord showed Minecraft as playing in under 4 seconds, timed with a stopwatch (REQ-STAND-06). Second path tested: `content/minecraft.exe`. docs/results/2026-12-16-detection-spike.txt |

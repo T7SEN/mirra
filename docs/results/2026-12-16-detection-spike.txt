@@ -13,6 +13,12 @@ Printed:
   started PID 35976
 
 Result: yes. Discord showed "Playing" with Minecraft, its icon and an elapsed timer (0:44 when the screenshot was taken). Reported by T7SEN, 2026-12-16, with a screenshot of the Discord card.
-Time to detection (REQ-STAND-06, 30 seconds): not reported in words; worked out from the times instead. The stand-in started at 16:16:41. The screenshot showed 0:44 and was sent by 16:17:55, so it was taken at 16:17:55 or earlier. If the card's timer counts from when Discord noticed the game, Discord noticed it by 16:17:11, at most 30 seconds after the start. That rests on the timer assumption, not on a measurement.
+Time to detection in this run (REQ-STAND-06, 30 seconds): not reported in words; worked out from the times instead. The second run below measured it. The stand-in started at 16:16:41. The screenshot showed 0:44 and was sent by 16:17:55, so it was taken at 16:17:55 or earlier. If the card's timer counts from when Discord noticed the game, Discord noticed it by 16:17:11, at most 30 seconds after the start. That rests on the timer assumption, not on a measurement.
 
 Note for the core: Discord returned the same entry with its executables in a different order on two reads that day. One read put content/minecraft.exe first and another put minecraft/runtime/jre-x64/1.8.0_25/bin/javaw.exe first, so "the first usable executable" is not stable between reads. This run tested only the javaw.exe path.
+
+Second run, to time detection and test the other path
+Command: cargo xtask spike --game "Minecraft" --exe "content/minecraft.exe" --minutes 2
+The stand-in started at 16:39:19 as %LOCALAPPDATA%\Mirra-dev\data\games\1402418491272986635\content\minecraft.exe (the file and the running process were read back at 16:40:04).
+Result: yes. Discord showed Minecraft as playing in under 4 seconds, timed by T7SEN with a stopwatch from pressing Enter. Reported by T7SEN, 2026-12-16.
+So both win32 paths in the entry are detected, and REQ-STAND-06 (30 seconds) is met with a measured time.
