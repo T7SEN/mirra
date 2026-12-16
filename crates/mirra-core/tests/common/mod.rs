@@ -15,6 +15,12 @@ use std::time::{Duration, SystemTime};
 use mirra_core::catalog::CACHE_PATH;
 use mirra_core::{Clock, FetchError, Fetcher, Fs, FsError, Game};
 
+mod process;
+
+// Test files that start no process do not use these.
+#[allow(unused_imports)]
+pub use process::{FakeProcessApi, SpawnCall};
+
 /// A fixed starting point, so no test depends on the real clock.
 pub fn base_time() -> SystemTime {
     SystemTime::UNIX_EPOCH + Duration::from_secs(1_800_000_000)

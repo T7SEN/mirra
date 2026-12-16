@@ -18,6 +18,8 @@ postcard.workspace = true
 zstd.workspace = true
 nucleo-matcher.workspace = true
 thiserror.workspace = true
+fastrand.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
+tempfile.workspace = true

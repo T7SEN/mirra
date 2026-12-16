@@ -759,11 +759,13 @@ dependencies = [
 name = "mirra-core"
 version = "0.1.0"
 dependencies = [
+ "fastrand",
  "nucleo-matcher",
  "postcard",
  "proptest",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror",
  "zstd",
 ]
