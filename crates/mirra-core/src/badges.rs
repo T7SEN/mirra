@@ -5,7 +5,7 @@
 //!
 //! Discord publishes no thresholds, tier names or tier count for the Game Variety and Game
 //! Time badges. The two ladders here are community figures from an earlier open-source app.
-//! They are checked against Discord's badge pages before release [CONFIRM], and the UI labels
+//! They are checked against Discord's badge pages before release `[CONFIRM]`, and the UI labels
 //! them as community figures.
 
 use std::collections::HashSet;

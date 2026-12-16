@@ -182,3 +182,5 @@ One row per gate command, written after the command ran. Raw output worth keepin
 | 2026-12-17 | P3, run 4 | `cargo test -p mirra-core --release --test search -- --ignored --nocapture` | pass, exit 0 | REQ-SRCH-02: 200 queries over 10,448 games, max 1.7403 ms, median 668.3 µs |
 | 2026-12-17 | P3, run 4 | `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm e2e`, `pnpm contrast`, `pnpm budget`, `cargo metadata --locked` | pass, exit 0 each | Vitest 1 of 1; Playwright 4 of 4 with the axe scan; 63 of 63; stand-in 14,848 bytes, limit 30,720 |
 | 2026-12-17 | P3, run 4 | Copy rules, path and name, placeholder, tracked files and private terms scans | pass, 0 hits each | On the 2 files changed since the second P3 commits |
+| 2026-12-17 | Docs fix | `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` | pass, exit 0 each | 182 passed, 1 ignored; only a doc comment in badges.rs changed |
+| 2026-12-17 | Docs fix | `cargo doc --no-deps --workspace` | pass, exit 0 | No rustdoc warning; the badge ladder's check marker in badges.rs is a code span, so it is no longer read as a link and stays searchable |
