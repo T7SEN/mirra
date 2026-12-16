@@ -20,16 +20,17 @@ const MAX_MINUTES: u32 = 10;
 pub struct SpikeArgs {
     pub game: String,
     pub id: Option<String>,
+    pub exe: Option<String>,
     pub minutes: u32,
     pub dry_run: bool,
 }
 
-pub const USAGE: &str =
-    "usage: cargo xtask spike --game \"<name>\" [--id <appId>] [--minutes <1-10>] [--dry-run]";
+pub const USAGE: &str = "usage: cargo xtask spike --game \"<name>\" [--id <appId>] [--exe \"<path>\"] [--minutes <1-10>] [--dry-run]";
 
 pub fn parse_args(args: &[String]) -> Result<SpikeArgs, String> {
     let mut game = None;
     let mut id = None;
+    let mut exe = None;
     let mut minutes = None;
     let mut dry_run = false;
     let mut iter = args.iter();
@@ -45,6 +46,7 @@ pub fn parse_args(args: &[String]) -> Result<SpikeArgs, String> {
         match flag.as_str() {
             "--game" => value(&mut game)?,
             "--id" => value(&mut id)?,
+            "--exe" => value(&mut exe)?,
             "--minutes" => value(&mut minutes)?,
             "--dry-run" if dry_run => return Err("--dry-run is given twice".to_owned()),
             "--dry-run" => dry_run = true,
@@ -61,6 +63,9 @@ pub fn parse_args(args: &[String]) -> Result<SpikeArgs, String> {
     {
         return Err(format!("--id {id:?} is not 1 to 20 digits"));
     }
+    if exe.as_deref().is_some_and(|e| e.trim().is_empty()) {
+        return Err("--exe is empty".to_owned());
+    }
     let minutes = match minutes {
         None => DEFAULT_MINUTES,
         Some(text) => parse_minutes(&text)?,
@@ -68,6 +73,7 @@ pub fn parse_args(args: &[String]) -> Result<SpikeArgs, String> {
     Ok(SpikeArgs {
         game,
         id,
+        exe,
         minutes,
         dry_run,
     })
@@ -108,7 +114,11 @@ pub fn plan(
             "the entry {name:?} has an id that is not 1 to 20 digits: {id:?}"
         ));
     }
-    let executable = list::pick_executable(entry).map_err(|reasons| {
+    let picked = match &args.exe {
+        Some(wanted) => list::pick_named(entry, wanted),
+        None => list::pick_executable(entry),
+    };
+    let executable = picked.map_err(|reasons| {
         let mut text = format!("{name} ({id}) has no executable the spike can use:");
         for reason in reasons {
             text.push_str("\n  ");

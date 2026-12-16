@@ -150,3 +150,30 @@ fn reports_why_nothing_qualifies() {
     assert!(pick_executable(&json!({"id": "7", "name": "Empty"})).is_err());
     assert!(pick_executable(&json!({"id": "8", "executables": []})).is_err());
 }
+
+#[test]
+fn pick_named_finds_a_later_executable() {
+    let entry: Value = serde_json::from_str(MINECRAFT).unwrap();
+    assert_eq!(
+        pick_named(
+            &entry,
+            "Minecraft\\Runtime\\jre-x64\\1.8.0_25\\bin\\javaw.exe"
+        )
+        .unwrap(),
+        "minecraft/runtime/jre-x64/1.8.0_25/bin/javaw.exe"
+    );
+    assert_eq!(
+        pick_named(&entry, "content/minecraft.exe").unwrap(),
+        "content/minecraft.exe"
+    );
+}
+
+#[test]
+fn pick_named_refuses_unusable_and_unknown_names() {
+    let entry: Value = serde_json::from_str(MINECRAFT).unwrap();
+    let reasons = pick_named(&entry, ">javaw.exe").unwrap_err();
+    assert!(reasons[0].contains("arguments"));
+    let reasons = pick_named(&entry, "other.exe").unwrap_err();
+    assert!(reasons[0].contains("no executable named"));
+    assert_eq!(reasons.len(), 6);
+}

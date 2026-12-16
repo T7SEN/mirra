@@ -10,8 +10,9 @@ use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
 
 // The app's path rules cap a name at 200 characters; the spike refuses what the app would refuse.
-// The cap counts chars, not bytes, so a name in any script gets the same allowance.
-pub const MAX_NAME_CHARS: usize = 200;
+// The cap counts UTF-16 units, as Windows counts path lengths, so a character outside the Basic
+// Multilingual Plane counts twice.
+pub const MAX_NAME_UNITS: usize = 200;
 
 /// Names that must never become a stand-in: Discord, Windows, browsers, launchers and Mirra's own.
 pub const RESERVED: &[&str] = &[
@@ -59,9 +60,9 @@ pub fn check_relative(name: &str) -> Result<Vec<String>, String> {
     if normalized.is_empty() {
         return Err("the name is empty".to_owned());
     }
-    if normalized.chars().count() > MAX_NAME_CHARS {
+    if normalized.encode_utf16().count() > MAX_NAME_UNITS {
         return Err(format!(
-            "the name is longer than {MAX_NAME_CHARS} characters"
+            "the name is longer than {MAX_NAME_UNITS} UTF-16 units"
         ));
     }
     if normalized.starts_with('\\') || normalized.ends_with('\\') {

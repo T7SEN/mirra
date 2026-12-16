@@ -24,8 +24,8 @@ fn accepts_plain_names() {
 
 #[test]
 fn refuses_unsafe_names() {
-    let long = format!("{}.exe", "a".repeat(MAX_NAME_CHARS - 3));
-    assert_eq!(long.chars().count(), MAX_NAME_CHARS + 1);
+    let long = format!("{}.exe", "a".repeat(MAX_NAME_UNITS - 3));
+    assert_eq!(long.encode_utf16().count(), MAX_NAME_UNITS + 1);
     let cases = [
         "",
         "..\\x.exe",
@@ -255,4 +255,16 @@ fn prepare_refuses_a_directory_symlink() {
     assert!(err.contains("link or a junction"), "{err}");
     assert!(is_empty(&outside));
     fs::remove_dir(&link).unwrap();
+}
+
+#[test]
+fn name_cap_counts_utf16_units() {
+    // 98 emoji are 196 UTF-16 units; with ".exe" the name is exactly 200.
+    let at_cap = format!("{}.exe", "\u{1F600}".repeat(98));
+    assert_eq!(at_cap.encode_utf16().count(), MAX_NAME_UNITS);
+    assert!(check_relative(&at_cap).is_ok());
+    // One more emoji is 102 chars but 202 units, over the cap.
+    let over = format!("{}.exe", "\u{1F600}".repeat(99));
+    assert!(over.chars().count() < MAX_NAME_UNITS);
+    assert!(check_relative(&over).unwrap_err().contains("UTF-16"));
 }

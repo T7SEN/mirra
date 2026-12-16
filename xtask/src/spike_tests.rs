@@ -17,6 +17,7 @@ fn parses_defaults() {
         SpikeArgs {
             game: "Overwatch".to_owned(),
             id: None,
+            exe: None,
             minutes: 2,
             dry_run: false,
         }
@@ -66,6 +67,8 @@ fn refuses_bad_arguments() {
         vec!["--game", "a", "--dry-run", "--dry-run"],
         vec!["--game", "a", "--id", "12x"],
         vec!["--game", "a", "--minutes"],
+        vec!["--game", "a", "--exe", " "],
+        vec!["--game", "a", "--exe", "x.exe", "--exe", "y.exe"],
         vec!["--game", "a", "--verbose"],
         vec!["Overwatch"],
     ] {
@@ -113,4 +116,26 @@ fn plan_explains_when_nothing_qualifies() {
     let args = parse_args(&strings(&["--game", "Launcher Only"])).unwrap();
     let err = plan(&entries, &args, tmp.path()).unwrap_err();
     assert!(err.contains("launcher"), "{err}");
+}
+
+#[test]
+fn plan_uses_the_named_executable() {
+    let tmp = TempDir::new().unwrap();
+    let entries = vec![
+        json!({"id": "1402418491272986635", "name": "Minecraft", "executables": [
+            {"is_launcher": false, "name": "minecraft/runtime/bin/javaw.exe", "os": "win32"},
+            {"is_launcher": false, "name": "content/minecraft.exe", "os": "win32"}
+        ]}),
+    ];
+    let args = parse_args(&strings(&[
+        "--game",
+        "Minecraft",
+        "--exe",
+        "content/minecraft.exe",
+    ]))
+    .unwrap();
+    assert_eq!(args.exe.as_deref(), Some("content/minecraft.exe"));
+    let plan = plan(&entries, &args, tmp.path()).unwrap();
+    assert_eq!(plan.executable, "content/minecraft.exe");
+    assert!(plan.dest.ends_with("content\\minecraft.exe"));
 }
