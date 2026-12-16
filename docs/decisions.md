@@ -80,3 +80,21 @@ Each entry records a departure from the project brief, or a choice the brief lea
 - Decision: `.oxlintrc.json` enables the typescript, react, import, oxc, unicorn, jsx-a11y and vitest plugins, with the correctness category as errors and the 44 named rules on top. At P0 that is 222 active rules (`oxlint --print-config`).
 - Reason: a `plugins` list replaces Oxlint's default set, so naming only typescript, react and import had switched off the default oxc and unicorn correctness rules. jsx-a11y catches accessibility mistakes in JSX before the axe scan sees a page, and vitest checks the tests themselves.
 - Source: T7SEN, 2026-12-16, after the P0 review.
+
+## D-015 xtask reads the live list with reqwest
+
+- Decision: xtask, the development task runner, depends on the pinned reqwest 0.13.5 (blocking, `rustls`, gzip) and serde_json 1.0.157 to read `https://discord.com/api/applications/detectable` for `cargo xtask spike` and, from P2, `cargo xtask refresh-snapshot`. The stack table had listed reqwest for the shell only, and serde_json for the core and the shell.
+- Consequences: rustls brings its default provider, aws-lc-rs 1.20.0 with aws-lc-sys 0.48.0. On the build PC both built without CMake or NASM (`cargo build -p xtask`, 18 s). xtask fetches only that one URL. P4 still chooses the TLS provider for the app itself and records it here.
+- Source: T7SEN, 2026-12-16, who picked reqwest over Windows curl.exe and over a list file downloaded by hand.
+
+## D-016 Release and dev profiles for a no_std stand-in
+
+- Decision: the workspace sets `panic = "abort"` in both the dev and release profiles, and `lto = true`, `codegen-units = 1` and `strip = true` in release. `opt-level = "z"` applies to the stand-in package only.
+- Reason: the stand-in has no unwinding runtime, and Cargo does not allow `panic` or `lto` per package, so both apply to the whole workspace. `strip` could be set per package; it is workspace-wide so no release binary ships debug symbols. Tests still unwind, because Cargo ignores `panic` for test targets. The core keeps the default optimization level, since the release search test is a gate.
+- Source: the stand-in's build settings and build checks on rustc 1.100.1, 2026-12-16.
+
+## D-017 Stand-in drawing fallback without a bitmap icon
+
+- Decision: if `GdiplusStartup` fails at run time, the stand-in draws the same layout with plain GDI (`FillRect` and `DrawTextW`): the base color, a square tile with the first letter, the game name, the dot with "Running" and the one line of text. That path shows no icon. With GDI+ working, the PNG icon fills a rounded tile through a texture brush, which keeps the corners smooth.
+- Reason: the plan's fallback was GDI with a BMP icon written by the shell, kept for the case where GDI+ does not work on the PC at all. GDI+ worked on the build PC (three self-test runs, two with a PNG icon), so the BMP path is not built. The text-only fallback keeps the window readable if GDI+ fails to start on another machine. If gdiplus.dll is missing outright, the stand-in does not start, because the import is static.
+- Source: build and self-test checks, 2026-12-16.

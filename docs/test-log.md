@@ -42,3 +42,41 @@ One row per gate command, written after the command ran. Raw output worth keepin
 | 2026-12-16 | P0, run 2 | Private terms scan | not run | The terms list is not added yet |
 | 2026-12-16 | P0, run 2 | Plain-language pass on changed text | done | No changes beyond the fixes |
 | 2026-12-16 | P0, after run 2 | Private terms scan | pass, 0 hits | Run once the terms list was added: 40 files before the commits, then 40 files and the 4 commit messages before the push |
+| 2026-12-16 | P1, run 1 | `cargo fmt --all --check` | pass, exit 0 | |
+| 2026-12-16 | P1, run 1 | `cargo clippy --workspace --all-targets -- -D warnings` | pass, exit 0 | 13 cargo `unused_workspace_dependencies` warnings remain, one per pin no crate uses yet |
+| 2026-12-16 | P1, run 1 | `cargo test --workspace` | pass, exit 0 | 52 tests: 18 stand-in argument tests, 34 xtask tests |
+| 2026-12-16 | P1, run 1 | `cargo test -p mirra-core --release --test search -- --ignored` | not yet defined (P2) | exit 101, "no test target named `search`" |
+| 2026-12-16 | P1, run 1 | `pnpm typecheck` | pass, exit 0 | |
+| 2026-12-16 | P1, run 1 | `pnpm lint` | pass, exit 0 | Oxlint and Prettier clean |
+| 2026-12-16 | P1, run 1 | `pnpm test` | pass, exit 0 | 1 of 1 |
+| 2026-12-16 | P1, run 1 | `pnpm e2e` | pass, exit 0 | 4 of 4 with axe |
+| 2026-12-16 | P1, run 1 | `pnpm contrast` | pass, exit 0 | 63 of 63 |
+| 2026-12-16 | P1, run 1 | `pnpm budget` | pass, exit 0 | Stand-in 14,848 bytes, limit 30,720 (REQ-STAND-04, REQ-PERF-06); no installer built yet |
+| 2026-12-16 | P1, run 1 | `cargo xtask stand-in-size` | pass, exit 0 | 14,848 bytes |
+| 2026-12-16 | P1, run 1 | `cargo tree -p mirra-stand-in -e normal` | pass, exit 0 | windows-sys 0.101.0 and windows-link 0.101.0 only (REQ-STAND-05) |
+| 2026-12-16 | P1, run 1 | `dumpbin /imports` on the release stand-in | pass, exit 0 | kernel32, gdi32, user32, gdiplus, dwmapi; no network library (REQ-STAND-05). The first try exited 157 because Git Bash rewrote `/imports` as a path |
+| 2026-12-16 | P1, run 1 | `cargo metadata --locked` | pass, exit 0 | REQ-DEV-01 |
+| 2026-12-16 | P1, run 1 | Test stand-in window, `mirra-selftest.exe --max-minutes 1`, three runs | pass | Each closed itself after 60.1 s with exit code 0 (REQ-STAND-03); captures at 100% scaling match the stand-in design, with and without a PNG icon (REQ-STAND-02) |
+| 2026-12-16 | P1, run 1 | `cargo xtask spike --game "Minecraft" --dry-run` | pass, exit 0 | Picks `content/minecraft.exe`; creates, copies and starts nothing |
+| 2026-12-16 | P1, run 1 | Live list check for `mirra-selftest.exe` | pass, 0 entries | 25,764 entries read once |
+| 2026-12-16 | P1, run 1 | Path and name, copy rules, placeholder, tracked files and private terms scans | pass, 0 hits each | |
+| 2026-12-16 | P1, run 1 | Plain-language pass on changed text | done | One stale count fixed in D-017; code comments unchanged |
+| 2026-12-16 | P1, run 2 | `cargo fmt --all --check` | pass, exit 0 | |
+| 2026-12-16 | P1, run 2 | `cargo clippy --workspace --all-targets -- -D warnings` | pass, exit 0 | The same 13 cargo `unused_workspace_dependencies` warnings |
+| 2026-12-16 | P1, run 2 | `cargo test --workspace` | pass, exit 0 | 61 tests: 18 stand-in argument tests, 43 xtask tests |
+| 2026-12-16 | P1, run 2 | `cargo test -p mirra-core --release --test search -- --ignored` | not yet defined (P2) | exit 101, "no test target named `search`" |
+| 2026-12-16 | P1, run 2 | `pnpm typecheck` | pass, exit 0 | |
+| 2026-12-16 | P1, run 2 | `pnpm lint` | pass, exit 0 | |
+| 2026-12-16 | P1, run 2 | `pnpm test` | pass, exit 0 | 1 of 1 |
+| 2026-12-16 | P1, run 2 | `pnpm e2e` | pass, exit 0 | 4 of 4 with axe |
+| 2026-12-16 | P1, run 2 | `pnpm contrast` | pass, exit 0 | 63 of 63 |
+| 2026-12-16 | P1, run 2 | `pnpm budget` | pass, exit 0 | Stand-in 14,848 bytes, limit 30,720 (REQ-STAND-04, REQ-PERF-06); no installer built yet |
+| 2026-12-16 | P1, run 2 | `cargo xtask stand-in-size` | pass, exit 0 | 14,848 bytes |
+| 2026-12-16 | P1, run 2 | `cargo tree -p mirra-stand-in -e normal` | pass, exit 0 | windows-sys 0.101.0 and windows-link 0.101.0 only (REQ-STAND-05) |
+| 2026-12-16 | P1, run 2 | `dumpbin /imports` on the release stand-in | pass, exit 0 | kernel32, gdi32, user32, gdiplus, dwmapi; no network library (REQ-STAND-05) |
+| 2026-12-16 | P1, run 2 | `cargo metadata --locked` | pass, exit 0 | REQ-DEV-01 |
+| 2026-12-16 | P1, run 2 | Test stand-in window, `mirra-selftest.exe --max-minutes 1`, fourth run | pass | Closed itself after 60.1 s with exit code 0 (REQ-STAND-03); the capture matches the earlier runs |
+| 2026-12-16 | P1, run 2 | `cargo xtask spike --game "Minecraft" --dry-run` | pass, exit 0 | Picks `minecraft/runtime/jre-x64/1.8.0_25/bin/javaw.exe`: Discord listed the entry's executables in a different order than in run 1. Creates, copies and starts nothing |
+| 2026-12-16 | P1, run 2 | Path and name, copy rules, placeholder, tracked files and private terms scans | pass, 0 hits each | |
+| 2026-12-16 | P1, run 2 | Plain-language pass on changed text | done | No change needed |
+| 2026-12-16 | P1 | `cargo xtask spike --game "Minecraft" --minutes 2`, run by hand with Discord open | pass, reported by T7SEN | Discord showed "Playing" Minecraft for the stand-in at `minecraft/runtime/jre-x64/1.8.0_25/bin/javaw.exe` (REQ-STAND-06). Seconds to first show not reported; the start time and the card's 0:44 timer put it at 30 s or less, if the timer counts from detection. docs/results/2026-12-16-detection-spike.txt |

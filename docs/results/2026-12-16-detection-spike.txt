@@ -1,0 +1,18 @@
+Detection spike, P1
+Date: 2026-12-16
+Machine: Windows 11 Pro 10.0.26300, x64, display at 100% scaling
+Build: release stand-in, 14,848 bytes, Rust 1.100.1; Discord desktop app open
+Who ran it: T7SEN, by hand. The spike is run by hand only.
+
+Command: cargo xtask spike --game "Minecraft" --minutes 2
+Printed:
+  entry:       1402418491272986635 Minecraft
+  executable:  minecraft/runtime/jre-x64/1.8.0_25/bin/javaw.exe
+  destination: %LOCALAPPDATA%\Mirra-dev\data\games\1402418491272986635\minecraft\runtime\jre-x64\1.8.0_25\bin\javaw.exe
+  command:     <destination> --title Minecraft --max-minutes 2
+  started PID 35976
+
+Result: yes. Discord showed "Playing" with Minecraft, its icon and an elapsed timer (0:44 when the screenshot was taken). Reported by T7SEN, 2026-12-16, with a screenshot of the Discord card.
+Time to detection (REQ-STAND-06, 30 seconds): not reported in words; worked out from the times instead. The stand-in started at 16:16:41. The screenshot showed 0:44 and was sent by 16:17:55, so it was taken at 16:17:55 or earlier. If the card's timer counts from when Discord noticed the game, Discord noticed it by 16:17:11, at most 30 seconds after the start. That rests on the timer assumption, not on a measurement.
+
+Note for the core: Discord returned the same entry with its executables in a different order on two reads that day. One read put content/minecraft.exe first and another put minecraft/runtime/jre-x64/1.8.0_25/bin/javaw.exe first, so "the first usable executable" is not stable between reads. This run tested only the javaw.exe path.
