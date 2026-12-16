@@ -1,0 +1,82 @@
+Oxlint rule check, P0
+Date: 2026-12-16
+Machine: Windows 11 Pro 10.0.26300, x64
+Tools: Node 26.15.0, pnpm 12.29.0, oxlint 1.98.0, oxlint-tsgolint 7.0.2009, typescript 7.0.2, react 19.3.1, @types/react 19.3.4
+Where: a scratch folder outside the repo, one sample file per rule, each written to break that rule.
+
+Command 1: pnpm exec oxlint --rules
+Result: 889 rules listed; every rule below is among them.
+
+Command 2: pnpm exec oxlint --type-aware -c .oxlintrc.json -f json samples
+Result: 43 of 44 rules reported on their own sample file.
+The miss: react/immutability did not report `props.items.push(1)`.
+
+Command 3: pnpm exec oxlint --type-aware -c .oxlintrc.json -f json imm
+Result: react/immutability reports assignment to a prop field, to a state field, to a field of a
+useContext result, and a local variable reassigned after render.
+
+Final: 44 of 44 rules exist and fire. None falls back to jsPlugins and none is dropped.
+
+Command 4, in app/ui after the install: pnpm exec oxlint --print-config
+Result: 143 rules active. The correctness category, with the react plugin on, also turns on
+react/globals, react/set-state-in-effect, react/static-components,
+react/preserve-manual-memoization, react/error-boundaries and react/incompatible-library,
+each at "deny".
+
+Command 5, in app/ui after the oxc, unicorn, jsx-a11y and vitest plugins were added (D-014):
+pnpm exec oxlint --print-config
+Result: 222 rules active: eslint 58, typescript 50, jsx-a11y 35, react 33, vitest 17, oxc 14,
+unicorn 13, import 2.
+
+Command 6, in app/ui: pnpm exec oxlint -c .oxlintrc.json -f default, on four scratch files
+outside the repo, one per added plugin
+Result: exit 1, each file reported by its rule: oxc/const-comparisons (a > 5 && a < 3),
+unicorn/no-thenable (an object with then), jsx-a11y/alt-text (img without alt) and
+vitest/no-focused-tests (test.only). The other rules these plugins add come from the
+correctness category and were not sampled one by one.
+
+Rule                                              Fired on its sample
+react/rules-of-hooks                              yes
+react/exhaustive-deps                             yes
+react/immutability                                yes (command 3)
+react/purity                                      yes
+react/refs                                        yes
+react/set-state-in-render                         yes
+react/only-export-components                      yes
+eslint/no-restricted-imports                      yes
+typescript/no-explicit-any                        yes
+typescript/no-non-null-assertion                  yes
+typescript/await-thenable                         yes
+typescript/no-array-delete                        yes
+typescript/no-base-to-string                      yes
+typescript/no-duplicate-type-constituents         yes
+typescript/no-floating-promises                   yes
+typescript/no-for-in-array                        yes
+typescript/no-implied-eval                        yes
+typescript/no-meaningless-void-operator           yes
+typescript/no-misused-spread                      yes
+typescript/no-redundant-type-constituents         yes
+typescript/require-array-sort-compare             yes
+typescript/restrict-template-expressions          yes
+typescript/unbound-method                         yes
+typescript/no-misused-promises                    yes
+typescript/no-unsafe-argument                     yes
+typescript/no-unsafe-assignment                   yes
+typescript/no-unsafe-call                         yes
+typescript/no-unsafe-member-access                yes
+typescript/no-unsafe-return                       yes
+typescript/no-unsafe-enum-comparison              yes
+typescript/only-throw-error                       yes
+typescript/prefer-promise-reject-errors           yes
+typescript/restrict-plus-operands                 yes
+typescript/return-await                           yes
+typescript/require-await                          yes
+typescript/switch-exhaustiveness-check            yes
+typescript/no-unnecessary-type-assertion          yes
+typescript/no-unnecessary-template-expression     yes
+typescript/no-unnecessary-type-arguments          yes
+typescript/no-unnecessary-boolean-literal-compare yes
+typescript/use-unknown-in-catch-callback-variable yes
+typescript/no-deprecated                          yes
+typescript/no-mixed-enums                         yes
+typescript/related-getter-setter-pairs            yes

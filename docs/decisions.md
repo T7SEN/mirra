@@ -1,0 +1,82 @@
+# Decisions
+
+Each entry records a departure from the project brief, or a choice the brief leaves open, with its date and source. Entries are never rewritten; a later entry replaces an earlier one and says so.
+
+## D-001 American spelling
+
+- Decision: American spelling everywhere (color, behavior, license), where the brief uses British spelling.
+- Source: T7SEN, 2026-12-16, with the other voice rules (no dashes, a list of banned words).
+
+## D-002 Data root
+
+- Decision: Mirra keeps its data in `%LOCALAPPDATA%\Mirra\data\`, with stand-ins under `data\games\`.
+- Reason: the per-user installer puts the program itself in `%LOCALAPPDATA%\Mirra\`, so the data gets its own subfolder.
+- Source: T7SEN, 2026-12-16.
+
+## D-003 Both Discord settings on the first run page
+
+- Decision: the first run page names both Discord settings: the one under Activity Privacy that shares detected activities, and the one under Data & Privacy that badge progress needs.
+- Reason: Discord's support pages say badge progress needs both, not Activity Privacy alone.
+- Source: research, 2026-12-16; T7SEN approved the plan that includes it.
+
+## D-004 Window size
+
+- Decision: the window is resizable, 1000x680 by default and at least 800x560.
+- Source: T7SEN, 2026-12-16.
+
+## D-005 Badge ladders are community figures
+
+- Decision: the Game Variety and Game Time ladders are labeled "Community figures, not confirmed by Discord" and stay unconfirmed until T7SEN checks them against a real Discord profile.
+- Reason: Discord publishes no thresholds, tier names or tier count.
+- Source: T7SEN, 2026-12-16.
+
+## D-006 Choices in the approved setup plan
+
+- Decision: TypeScript 6.0.3 (replaced by D-009); Rust edition 2024; fastrand for the Variety shuffle; GDI+ drawing PNG icons in the stand-in; the stand-in embedded in Mirra.exe; the 15 executables that carry an `arguments` field skipped in v1; a release workflow without tauri-action.
+- Source: T7SEN, 2026-12-16, approval of the setup plan.
+
+## D-007 Detectable list counts
+
+- Decision: plans and copy use the counts read from Discord's list: 25,751 entries, 10,469 of them with a launchable Windows executable. The brief says about 21,700.
+- Source: research, 2026-12-16, a read of `discord.com/api/applications/detectable`.
+
+## D-008 Separate dev identity
+
+- Decision: debug builds use the identifier `com.t7sen.mirra-dev`, the product name Mirra-dev and the data root `%LOCALAPPDATA%\Mirra-dev\data\`, so dev and release builds never share data.
+- Source: T7SEN, 2026-12-16.
+
+## D-009 Oxlint and TypeScript 7
+
+- Decision: Oxlint 1.98.0 with oxlint-tsgolint 7.0.2009 lints the UI, type-aware, and TypeScript 7.0.2 type checks it. They replace ESLint, typescript-eslint and TypeScript 6.0.3.
+- Reason: typescript-eslint 8.76.0 accepts only TypeScript below 6.1. At P0 each of the 44 rules the lint config names was confirmed to exist and to fire on a sample file (docs/results/2026-12-16-oxlint-rules.txt), so none falls back or is dropped. The other active rules come from Oxlint's correctness category for the enabled plugins (D-014) and were not tested one by one.
+- Source: T7SEN, 2026-12-16, confirmed again later the same day.
+
+## D-010 License: GPL-3.0-or-later
+
+- Decision: Mirra is licensed under the GNU General Public License, version 3 or any later version. The brief proposed MIT.
+- Reason: T7SEN wants copies to stay open source and to credit the author. Under GPL-3.0, anyone who gives others a copy or a changed version must offer them its source under the same license and keep the copyright notice. MIT also requires the notice, but it lets anyone ship a closed-source version.
+- Source: T7SEN, 2026-12-16: copies must stay open source and must credit the author; the "or later" variant.
+
+## D-011 Attribution term under GPL-3.0 section 7(b)
+
+- Decision: NOTICE holds the copyright notice "Copyright (C) 2026 T7SEN (https://github.com/T7SEN)" and one added term, as section 7(b) of GPL-3.0 allows: copies and changed versions must keep the author attribution "Mirra by T7SEN (https://github.com/T7SEN)". LICENSE stays the unchanged GPL-3.0 text.
+- Consequences: every source file starts with a two-line notice (the SPDX identifier, then the attribution and a pointer to NOTICE), because section 7 requires a notice in the source files that says where the added term is. The portable zip (P7) ships NOTICE next to LICENSE, and the Settings page (P6) shows the attribution with its legal notices.
+- Source: T7SEN, 2026-12-16, including the notice name with the GitHub link.
+
+## D-012 One-day hold on new package versions, strict
+
+- Decision: pnpm-workspace.yaml sets `minimumReleaseAge: 1440` and `minimumReleaseAgeStrict: true`, and no package is excluded from the hold. A version published less than a day ago stops the install. In an interactive terminal pnpm offers to add it to `minimumReleaseAgeExclude`; that offer is always declined. At the defaults the hold is not strict, and pnpm adds such a version to the exclude list on its own and installs it.
+- Reason: at P0, three pins (vite 8.4.4, lucide-react 1.92.0, tw-animate-css 1.5.0) were under a day old. T7SEN chose to wait until they matured rather than exclude them.
+- Source: T7SEN, 2026-12-16, who chose to wait; pnpm.io/settings/dependency-resolution and the pnpm 12.29.0 CHANGELOG (the 12.3.0 entry on `minimumReleaseAgeStrict`), read 2026-12-16.
+
+## D-013 shadcn CLI as a pinned devDependency
+
+- Decision: `shadcn` 4.24.1 is a devDependency of app/ui with an exact pin, and components are added with `pnpm exec shadcn add` instead of `pnpm dlx`.
+- Reason: shadcn 4's init makes index.css import `shadcn/tailwind.css`, which holds the custom variants, keyframes and utilities its components use. That file ships inside the CLI package, so the build needs the package installed. As a devDependency it adds 209 packages to the lockfile (246 before init, 455 after) and nothing to the app bundle, and the local CLI keeps every added component on the pinned version.
+- Source: T7SEN, 2026-12-16.
+
+## D-014 Oxlint plugins
+
+- Decision: `.oxlintrc.json` enables the typescript, react, import, oxc, unicorn, jsx-a11y and vitest plugins, with the correctness category as errors and the 44 named rules on top. At P0 that is 222 active rules (`oxlint --print-config`).
+- Reason: a `plugins` list replaces Oxlint's default set, so naming only typescript, react and import had switched off the default oxc and unicorn correctness rules. jsx-a11y catches accessibility mistakes in JSX before the axe scan sees a page, and vitest checks the tests themselves.
+- Source: T7SEN, 2026-12-16, after the P0 review.
