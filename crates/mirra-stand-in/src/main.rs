@@ -63,7 +63,7 @@ fn load_args() -> &'static Args {
 pub extern "system" fn mainCRTStartup() -> ! {
     // SAFETY: called once before any window exists; on failure the window is drawn unscaled.
     unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
-    window::run(load_args());
+    let code = window::run(load_args());
     // SAFETY: ExitProcess takes any exit code and never returns.
-    unsafe { ExitProcess(0) }
+    unsafe { ExitProcess(code) }
 }

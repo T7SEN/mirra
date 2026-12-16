@@ -22,6 +22,8 @@ use windows_sys::core::{BOOL, PCWSTR, w};
 const STYLE: wm::WINDOW_STYLE =
     wm::WS_OVERLAPPED | wm::WS_CAPTION | wm::WS_SYSMENU | wm::WS_MINIMIZEBOX;
 const TIMER_ID: usize = 1;
+/// The dark title bar switch on Windows 10 1809 to 1909; 20H1 moved it to attribute 20.
+const DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1: u32 = 19;
 
 // Logical pixels at 96 dpi; every one is scaled by dpi / 96.
 const WIDTH: i32 = 460;
@@ -132,12 +134,16 @@ pub(crate) fn letter(args: &Args) -> ([u16; 2], i32) {
     }
 }
 
-pub fn run(args: &'static Args) {
+/// Shows the window until it closes. Returns the process exit code: 0 after a normal close,
+/// 1 when the window or its timer could not be created, so a failed start is not read as
+/// a clean exit.
+pub fn run(args: &'static Args) -> u32 {
     // SAFETY: no window exists yet, so nothing else reaches the state.
     let ui = unsafe { &mut *UI.0.get() };
     ui.args = Some(args);
     // SAFETY: every pointer passed is a live local or a field of the static state.
     unsafe { start(ui) };
+    let mut code = 1;
     let hwnd = create(title(args).0);
     if !hwnd.is_null() {
         // SAFETY: hwnd is this thread's window; MSG is a live local.
@@ -145,6 +151,8 @@ pub fn run(args: &'static Args) {
             // Without its timer the stand-in could outlive the limit Mirra set, so it closes.
             if wm::SetTimer(hwnd, TIMER_ID, timer_ms(args.max_minutes), None) == 0 {
                 wm::DestroyWindow(hwnd);
+            } else {
+                code = 0;
             }
             let mut msg = wm::MSG::default();
             while wm::GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
@@ -155,6 +163,7 @@ pub fn run(args: &'static Args) {
     }
     // SAFETY: the window is gone, so the state is free again.
     unsafe { finish(&mut *UI.0.get()) };
+    code
 }
 
 fn create(title: PCWSTR) -> HWND {
@@ -192,12 +201,18 @@ fn create(title: PCWSTR) -> HWND {
             return hwnd;
         }
         let dark: BOOL = 1;
-        DwmSetWindowAttribute(
-            hwnd,
-            DWMWA_USE_IMMERSIVE_DARK_MODE as u32,
-            (&raw const dark).cast(),
-            size_of::<BOOL>() as u32,
-        );
+        let set_dark = |attribute: u32| {
+            DwmSetWindowAttribute(
+                hwnd,
+                attribute,
+                (&raw const dark).cast(),
+                size_of::<BOOL>() as u32,
+            )
+        };
+        // Windows 10 builds before 20H1 know the same switch only under its older number.
+        if set_dark(DWMWA_USE_IMMERSIVE_DARK_MODE as u32) != 0 {
+            set_dark(DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1);
+        }
         place(hwnd);
         // SW_SHOWDEFAULT honors the show state Mirra passes in STARTUPINFO.
         wm::ShowWindow(hwnd, wm::SW_SHOWDEFAULT);
