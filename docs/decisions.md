@@ -116,3 +116,9 @@ Each entry records a departure from the project brief, or a choice the brief lea
 - Decision: a list from Discord that parses but holds fewer than half as many games as the cached list (or as the bundled snapshot when there is no cache) is treated as a changed list. Mirra keeps the copy it has, shows `Notice::ListChanged` and does not write the new list.
 - Reason: without a floor, a list with one launchable game would replace a cache of more than 10,000 games with no notice. The refresh that builds the snapshot already refuses fewer than 5,000 games. Half leaves room for Discord to drop entries from its list.
 - Source: P2 review, 2026-12-16.
+
+## D-021 A repeated id keeps the same entry on every read
+
+- Decision: when Discord's list holds two launchable entries with the same id, the parser keeps the one that sorts first by its content: name, then the sorted aliases, then the icon hash, then the sorted executables. The game keeps the place where its id first appears.
+- Reason: Discord reorders its list between reads, so keeping the first copy could change the game, and with it the stand-in path, from one read to the next. This is the duplicate case of D-018. The snapshot refresh no longer sorts the raw list itself, because the parser's pick no longer depends on order.
+- Source: T7SEN, 2026-12-16, after the P2 commits.

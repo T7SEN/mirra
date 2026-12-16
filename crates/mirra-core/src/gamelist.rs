@@ -5,7 +5,8 @@
 //! shape is checked strictly while a single bad entry or executable is dropped on its own,
 //! without costing the rest of the list.
 
-use std::collections::HashSet;
+use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 
 use serde_json::{Map, Value};
 
@@ -26,25 +27,66 @@ pub enum ListError {
 }
 
 /// Parses Discord's list: strict on the outer shape, tolerant per entry, and keeps only games
-/// with a launch target.
+/// with a launch target. A repeated id becomes one game, chosen as `content_key` describes.
 pub fn parse_detectable(bytes: &[u8]) -> Result<Vec<Game>, ListError> {
     let value: Value = serde_json::from_slice(bytes).map_err(|_| ListError::NotJson)?;
     let Value::Array(entries) = value else {
         return Err(ListError::NotArray);
     };
 
-    let mut seen = HashSet::new();
-    let games: Vec<Game> = entries
+    let mut order = Vec::new();
+    let mut chosen: HashMap<u64, Game> = HashMap::new();
+    for game in entries
         .iter()
         .filter_map(parse_entry)
         .filter(|game| pick_launch_executable(game).is_some())
-        .filter(|game| seen.insert(game.id))
-        .collect();
+    {
+        match chosen.entry(game.id) {
+            Entry::Vacant(slot) => {
+                order.push(game.id);
+                slot.insert(game);
+            }
+            Entry::Occupied(mut slot) => {
+                if content_key(&game) < content_key(slot.get()) {
+                    slot.insert(game);
+                }
+            }
+        }
+    }
+    let games: Vec<Game> = order.iter().filter_map(|id| chosen.remove(id)).collect();
 
     if games.is_empty() {
         return Err(ListError::NoLaunchableGames);
     }
     Ok(games)
+}
+
+/// Name, sorted aliases, icon hash, then sorted executables as name, os and launcher flag.
+type ContentKey<'a> = (
+    &'a str,
+    Vec<&'a str>,
+    Option<&'a str>,
+    Vec<(&'a str, &'a str, bool)>,
+);
+
+/// Orders two entries that share an id by what they hold, never by where they sit. Discord
+/// reorders its list between reads, so keeping the first copy would let the chosen game, and
+/// with it the stand-in path, change from one read to the next.
+fn content_key(game: &Game) -> ContentKey<'_> {
+    let mut aliases: Vec<&str> = game.aliases.iter().map(String::as_str).collect();
+    aliases.sort_unstable();
+    let mut executables: Vec<(&str, &str, bool)> = game
+        .executables
+        .iter()
+        .map(|exe| (exe.name.as_str(), exe.os.as_str(), exe.is_launcher))
+        .collect();
+    executables.sort_unstable();
+    (
+        game.name.as_str(),
+        aliases,
+        game.icon_hash.as_deref(),
+        executables,
+    )
 }
 
 /// One entry, or `None` when it is malformed. Executables with an `arguments` field are dropped.

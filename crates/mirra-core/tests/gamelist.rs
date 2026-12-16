@@ -83,7 +83,9 @@ fn skips_malformed_entries() {
     ]);
     let games = parse_value(&list).unwrap();
     assert_eq!(ids(&games), vec![1, 10]);
-    assert_eq!(games[0].name, "First");
+    // A repeated id gives one game, picked by content rather than position (see
+    // duplicate_id_pick_ignores_entry_order): "Duplicate of first" sorts before "First".
+    assert_eq!(games[0].name, "Duplicate of first");
 
     assert_eq!(parse_entry(&json!({"id": 2, "name": "x"})), None);
     assert_eq!(parse_entry(&json!("text")), None);
@@ -140,6 +142,37 @@ fn empty_list_is_error() {
         "junk",
     ]);
     assert_eq!(parse_value(&unusable), Err(ListError::NoLaunchableGames));
+}
+
+/// REQ-LIST-01: two entries with one id give the same game whichever comes first, and however
+/// their executables and aliases are ordered.
+#[test]
+fn duplicate_id_pick_ignores_entry_order() {
+    let exe = |name: &str| json!({"is_launcher": false, "name": name, "os": "win32"});
+    // Id 30 differs only in aliases. Sorted, ["A", "B"] comes before ["A", "C"]; as written,
+    // ["B", "A"] would lose to it.
+    let alias_win =
+        json!({"id": "30", "name": "Twin", "aliases": ["B", "A"], "executables": [exe("t.exe")]});
+    let alias_lose =
+        json!({"id": "30", "name": "Twin", "aliases": ["A", "C"], "executables": [exe("t.exe")]});
+    // Id 31 differs only in executables. Sorted, a/one.exe comes before m/three.exe; as written,
+    // z/two.exe would lose to it.
+    let exe_win =
+        json!({"id": "31", "name": "Pair", "executables": [exe("z/two.exe"), exe("a/one.exe")]});
+    let exe_lose = json!({"id": "31", "name": "Pair", "executables": [exe("m/three.exe")]});
+
+    let first = parse_value(&json!([alias_lose, alias_win, exe_lose, exe_win])).unwrap();
+    let second = parse_value(&json!([exe_win, exe_lose, alias_win, alias_lose])).unwrap();
+    for games in [&first, &second] {
+        assert_eq!(games.len(), 2);
+        let twin = games.iter().find(|g| g.id == 30).unwrap();
+        assert_eq!(twin.aliases, vec!["B", "A"]);
+        let pair = games.iter().find(|g| g.id == 31).unwrap();
+        assert_eq!(pair.executables.len(), 2);
+    }
+    // Each id keeps the place where it first appears.
+    assert_eq!(ids(&first), vec![30, 31]);
+    assert_eq!(ids(&second), vec![31, 30]);
 }
 
 /// REQ-LIST-05: executables with an `arguments` field are skipped in v1.

@@ -123,3 +123,28 @@ One row per gate command, written after the command ran. Raw output worth keepin
 | 2026-12-16 | P2, run 2 | `pnpm budget` | pass, exit 0 | Stand-in 14,848 bytes, limit 30,720; no installer built yet |
 | 2026-12-16 | P2, run 2 | `cargo metadata --locked` | pass, exit 0 | REQ-DEV-01 |
 | 2026-12-16 | P2, run 2 | Copy rules, path and name, placeholder, tracked files and private terms scans | pass, 0 hits each | 1 placeholder allowed on record (badge figures) |
+| 2026-12-16 | P2, run 3 | `cargo fmt --all --check` | pass, exit 0 | After the follow-up fixes: duplicate-id pick by content (D-021), long test files split |
+| 2026-12-16 | P2, run 3 | `cargo clippy --workspace --all-targets -- -D warnings` | pass, exit 0 | 7 unused workspace dependency warnings (pins for P3 and P4) |
+| 2026-12-16 | P2, run 3 | `cargo test --workspace` | pass, exit 0 | 114 passed, 1 ignored: core badges 6, catalog 9, exe_safety 10, gamelist 8, search 5; stand-in 18; xtask 58 |
+| 2026-12-16 | P2, run 3 | `cargo test -p mirra-core --release --test search -- --ignored` | pass, exit 0 | `fast_on_bundled`: 10,448 games, 200 queries, max 722.7 µs, median 331.3 µs, limit 5 ms (REQ-SRCH-02, REQ-PERF-05) |
+| 2026-12-16 | P2, run 3 | `pnpm typecheck` | pass, exit 0 | |
+| 2026-12-16 | P2, run 3 | `pnpm lint` | pass, exit 0 | |
+| 2026-12-16 | P2, run 3 | `pnpm test` | pass, exit 0 | 1 of 1 |
+| 2026-12-16 | P2, run 3 | `pnpm e2e` | pass, exit 0 | 4 of 4 with axe |
+| 2026-12-16 | P2, run 3 | `pnpm contrast` | pass, exit 0 | 63 of 63 |
+| 2026-12-16 | P2, run 3 | `pnpm budget` | pass, exit 0 | Stand-in 14,848 bytes, limit 30,720; no installer built yet |
+| 2026-12-16 | P2, run 3 | `cargo metadata --locked` | pass, exit 0 | REQ-DEV-01 |
+| 2026-12-16 | P2, run 3 | Copy rules, path and name, placeholder, tracked files and private terms scans | pass, 0 hits each | 1 placeholder allowed on record (badge figures) |
+| 2026-12-16 | P2, run 4 | `cargo fmt --all --check` | pass, exit 0 | After a stronger duplicate-id test (fails if either sort in the content key is removed, checked by removing each) |
+| 2026-12-16 | P2, run 4 | `cargo clippy --workspace --all-targets -- -D warnings` | pass, exit 0 | 7 unused workspace dependency warnings (pins for P3 and P4) |
+| 2026-12-16 | P2, run 4 | `cargo test --workspace` | pass, exit 0 | 114 passed, 1 ignored: core badges 6, catalog 9, exe_safety 10, gamelist 8, search 5; stand-in 18; xtask 58 |
+| 2026-12-16 | P2, run 4 | `cargo test -p mirra-core --release --test search -- --ignored` | pass, exit 0 | `fast_on_bundled`: 10,448 games, 200 queries, max 770.4 µs, median 328.5 µs, limit 5 ms (REQ-SRCH-02, REQ-PERF-05) |
+| 2026-12-16 | P2, run 4 | `pnpm typecheck` | pass, exit 0 | |
+| 2026-12-16 | P2, run 4 | `pnpm lint` | pass, exit 0 | |
+| 2026-12-16 | P2, run 4 | `pnpm test` | pass, exit 0 | 1 of 1 |
+| 2026-12-16 | P2, run 4 | `pnpm e2e` | pass, exit 0 | 4 of 4 with axe |
+| 2026-12-16 | P2, run 4 | `pnpm contrast` | pass, exit 0 | 63 of 63 |
+| 2026-12-16 | P2, run 4 | `pnpm budget` | pass, exit 0 | Stand-in 14,848 bytes, limit 30,720; no installer built yet |
+| 2026-12-16 | P2, run 4 | `cargo metadata --locked` | pass, exit 0 | REQ-DEV-01 |
+| 2026-12-16 | P2, run 4 | Copy rules, path and name, placeholder, tracked files and private terms scans | pass, 0 hits each | 1 placeholder allowed on record (badge figures) |
+| 2026-12-16 | P2, refresh 2 | `cargo xtask refresh-snapshot` (one read of the live list, after D-021) | pass, exit 0 | 25,764 entries; 10,448 games and 11,136 executables kept; 0 raw mirra-selftest.exe hits; written file byte for byte the same as the 17:32 snapshot (SHA-256 and 508,317 bytes match), so the repeated-id rule picks the same games from this list |

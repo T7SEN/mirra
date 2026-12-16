@@ -74,34 +74,6 @@ fn refuse_selftest_hits(hits: usize) -> Result<(), String> {
     }
 }
 
-/// An entry's id as a number, or `None` when it has none the core would accept as digits.
-fn numeric_id(entry: &Value) -> Option<u64> {
-    let text = entry.get("id").and_then(Value::as_str)?;
-    if text.is_empty() || !text.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    text.parse().ok()
-}
-
-/// Puts the raw entries in an order Discord's own order cannot change. The core keeps the first
-/// entry of a duplicate id, so without this the winner would follow Discord's order. Inner
-/// arrays are sorted first so two copies of one entry with reordered executables or aliases
-/// compare the same.
-fn canonical_order(mut entries: Vec<Value>) -> Vec<Value> {
-    for entry in &mut entries {
-        for key in ["executables", "aliases"] {
-            if let Some(items) = entry.get_mut(key).and_then(Value::as_array_mut) {
-                items.sort_by_cached_key(Value::to_string);
-            }
-        }
-    }
-    entries.sort_by_cached_key(|entry| {
-        let id = numeric_id(entry);
-        (id.is_none(), id, entry.to_string())
-    });
-    entries
-}
-
 /// Keeps each game's usable executables in the core's order, written with `/` separators.
 /// Duplicates the core folds together collapse to one, so the result does not depend on
 /// which spelling Discord listed first. Aliases are sorted with exact repeats removed, and
@@ -218,9 +190,9 @@ pub fn build(bytes: &[u8], min_games: usize) -> Result<Snapshot, String> {
     let entries = raw.len();
     let selftest_hits = selftest_hits(&raw);
     refuse_selftest_hits(selftest_hits)?;
-    let ordered = serde_json::to_vec(&Value::Array(canonical_order(raw)))
-        .map_err(|e| format!("could not reorder the list: {e}"))?;
-    let games = parse_detectable(&ordered).map_err(|e| format!("refused: {e}"))?;
+    // The core picks between entries that share an id by their content, and `trim` sorts the
+    // rest, so Discord's order never reaches the file.
+    let games = parse_detectable(bytes).map_err(|e| format!("refused: {e}"))?;
     let games = trim(games);
     check(&games, min_games)?;
     let json = to_json(&games)?;
