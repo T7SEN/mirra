@@ -1,0 +1,28 @@
+# Rust
+target/
+
+# Node
+node_modules/
+*.tsbuildinfo
+
+# UI build and test output
+app/ui/dist/
+app/ui/dist-e2e/
+app/ui/playwright-report/
+app/ui/test-results/
+app/ui/blob-report/
+
+# Tauri generated files
+app/src-tauri/gen/
+
+# Logs and local environment
+*.log
+.env
+.env.*
+
+# OS and editor files
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.idea/
