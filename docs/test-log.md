@@ -41,3 +41,4 @@ One row per gate command, written after the command ran. Raw output worth keepin
 | 2026-12-16 | P0, run 2 | Copy rules scan of changed files | pass, 0 hits | 37 files; LICENSE and the two lockfiles skipped |
 | 2026-12-16 | P0, run 2 | Private terms scan | not run | The terms list is not added yet |
 | 2026-12-16 | P0, run 2 | Plain-language pass on changed text | done | No changes beyond the fixes |
+| 2026-12-16 | P0, after run 2 | Private terms scan | pass, 0 hits | Run once the terms list was added: 40 files before the commits, then 40 files and the 4 commit messages before the push |
