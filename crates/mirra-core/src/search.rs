@@ -6,6 +6,7 @@
 
 use std::cmp::Ordering;
 
+use nucleo_matcher::chars::to_lower_case;
 use nucleo_matcher::pattern::{AtomKind, CaseMatching, Normalization, Pattern};
 use nucleo_matcher::{Config, Matcher, Utf32String};
 
@@ -17,24 +18,29 @@ struct Entry {
     name_chars: usize,
     /// The name first, then each alias, through `fold`, for the exact-match check.
     folded: Vec<String>,
-    /// The same folded strings in the matcher's form.
+    /// The same names through `prepare`, in the matcher's form. They keep their case, which the
+    /// matcher reads to score a capital inside a name as the start of a word.
     haystacks: Vec<Utf32String>,
 }
 
-/// Lowercases one char for one char. The matcher is asked to respect case and never folds on
-/// its own: its prefilter and its scoring table fold some letters differently (a lowercase
-/// letter with a case fold, such as `ς`, next to a query letter that turns normalization off,
-/// such as `İ`), and in a debug build that mismatch trips an assertion inside the matcher.
-/// Final sigma becomes `σ` so `Σ`, `σ` and `ς` all match each other, and `İ` becomes a plain
-/// `i` rather than `i` plus a combining dot.
+/// Gets one char ready for the matcher and keeps its case. The matcher folds case in two places
+/// that disagree: its prefilter folds every char, its scorer only chars it sees as capitals. A
+/// lowercase letter that still has a fold, such as final sigma `ς`, would pass one and fail the
+/// other, and in a debug build that trips an assertion inside the matcher. Folding those
+/// letters here leaves only chars both places treat alike. `İ` becomes a plain `I`, so it
+/// matches `i` and still reads as a capital.
+fn prepare(c: char) -> char {
+    match c {
+        'İ' => 'I',
+        c if c.is_lowercase() => to_lower_case(c),
+        c => c,
+    }
+}
+
+/// Case-free form of a name or a query for the exact-match check, folded the way the matcher
+/// folds, so an exact hit and a fuzzy hit never disagree about case.
 fn fold(text: &str) -> String {
-    text.chars()
-        .map(|c| match c {
-            'ς' => 'σ',
-            'İ' => 'i',
-            _ => c.to_lowercase().next().unwrap_or(c),
-        })
-        .collect()
+    text.chars().map(|c| to_lower_case(prepare(c))).collect()
 }
 
 struct Hit<'a> {
@@ -52,13 +58,10 @@ impl SearchIndex {
         let entries = games
             .iter()
             .map(|game| {
-                let folded: Vec<String> = std::iter::once(&game.name)
-                    .chain(game.aliases.iter())
-                    .map(|t| fold(t))
-                    .collect();
-                let haystacks = folded
-                    .iter()
-                    .map(|t| Utf32String::from(t.as_str()))
+                let texts = || std::iter::once(&game.name).chain(game.aliases.iter());
+                let folded: Vec<String> = texts().map(|t| fold(t)).collect();
+                let haystacks = texts()
+                    .map(|t| Utf32String::from(t.chars().map(prepare).collect::<String>().as_str()))
                     .collect();
                 Entry {
                     id: game.id,
@@ -87,12 +90,13 @@ impl SearchIndex {
             return Vec::new();
         }
         let folded_text = fold(text);
+        let prepared_text: String = text.chars().map(prepare).collect();
         // `Pattern::new` rather than `Pattern::parse`: a game name may start with `!` or end
-        // with `$`, and typing it must find the game, not exclude it. Case is respected because
-        // both sides are already folded (see `fold`).
+        // with `$`, and typing it must find the game, not exclude it. The matcher ignores case
+        // itself, so the names keep theirs (see `prepare`).
         let pattern = Pattern::new(
-            &folded_text,
-            CaseMatching::Respect,
+            &prepared_text,
+            CaseMatching::Ignore,
             Normalization::Smart,
             AtomKind::Fuzzy,
         );

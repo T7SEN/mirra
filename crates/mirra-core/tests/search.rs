@@ -121,6 +121,26 @@ fn limit_respected() {
     assert!(empty.query("game", 10).is_empty());
 }
 
+/// REQ-SRCH-01: a match at a capital inside a name, as in StarCraft, counts as a word start and
+/// ranks ahead of the same letters in the middle of a word. Case still never stops a match.
+#[test]
+fn camel_case_word_start_ranks_higher() {
+    const STARCRAFT: u64 = 20;
+    const DAWNCRAFT: u64 = 21;
+    // Same length and the same match position, so without the word-start bonus the names would
+    // tie and Dawncraft would win on alphabetical order.
+    let index = SearchIndex::new(&[
+        game(DAWNCRAFT, "Dawncraft", &[]),
+        game(STARCRAFT, "StarCraft", &[]),
+    ]);
+    for query in ["craft", "CRAFT", "Craft"] {
+        let results = index.query(query, 10);
+        assert_eq!(results, vec![STARCRAFT, DAWNCRAFT], "{query:?}");
+    }
+    assert_eq!(index.query("starcraft", 10).first(), Some(&STARCRAFT));
+    assert_eq!(index.query("DAWNCRAFT", 10).first(), Some(&DAWNCRAFT));
+}
+
 #[path = "search/special.rs"]
 mod special;
 #[path = "search/timing.rs"]

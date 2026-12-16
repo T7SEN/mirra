@@ -148,3 +148,17 @@ One row per gate command, written after the command ran. Raw output worth keepin
 | 2026-12-16 | P2, run 4 | `cargo metadata --locked` | pass, exit 0 | REQ-DEV-01 |
 | 2026-12-16 | P2, run 4 | Copy rules, path and name, placeholder, tracked files and private terms scans | pass, 0 hits each | 1 placeholder allowed on record (badge figures) |
 | 2026-12-16 | P2, refresh 2 | `cargo xtask refresh-snapshot` (one read of the live list, after D-021) | pass, exit 0 | 25,764 entries; 10,448 games and 11,136 executables kept; 0 raw mirra-selftest.exe hits; written file byte for byte the same as the 17:32 snapshot (SHA-256 and 508,317 bytes match), so the repeated-id rule picks the same games from this list |
+| 2026-12-16 | P2, run 5 | `cargo fmt --all --check` | pass, exit 0 | After the camelCase fix in search |
+| 2026-12-16 | P2, run 5 | `cargo clippy --workspace --all-targets -- -D warnings` | pass, exit 0 | 7 unused workspace dependency warnings, the pins for P3 and P4 |
+| 2026-12-16 | P2, run 5 | `cargo test --workspace` | pass, exit 0 | 116 passed, 1 ignored (search 7 with the new `camel_case_word_start_ranks_higher` and `every_folding_lowercase_letter_is_safe`); the new safety test failed with its guard line removed, then passed with it back |
+| 2026-12-16 | P2, run 5 | `cargo test -p mirra-core --release --test search -- --ignored --nocapture` | pass, exit 0 | REQ-SRCH-02: 200 queries over 10,448 games, max 907.9 µs, median 376.5 µs |
+| 2026-12-16 | P2, run 5 | `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm e2e` | pass, exit 0 each | Vitest 1 of 1; Playwright 4 of 4 with the axe scan |
+| 2026-12-16 | P2, run 5 | `pnpm contrast` | pass, exit 0 | 63 of 63 |
+| 2026-12-16 | P2, run 5 | `pnpm budget` | pass, exit 0 | Stand-in 14,848 bytes, limit 30,720; no installer built yet |
+| 2026-12-16 | P2, run 5 | `cargo metadata --locked` | pass, exit 0 | REQ-DEV-01 |
+| 2026-12-16 | P2, run 5 | Copy rules, path and name, placeholder, tracked files and private terms scans | pass, 0 hits each | 1 placeholder allowed on record (badge figures) |
+| 2026-12-16 | P2, run 6 | `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings` | pass, exit 0 each | After two more search tests; 7 unused workspace dependency warnings, the pins for P3 and P4 |
+| 2026-12-16 | P2, run 6 | `cargo test --workspace` | pass, exit 0 | 118 passed, 1 ignored (search 9 with `every_folding_letter_is_found_from_a_plain_query` and `bundled_names_with_special_letters_never_panic`, the second searching the bundled names in a debug build); the first failed with the `İ` mapping removed, then passed with it back |
+| 2026-12-16 | P2, run 6 | `cargo test -p mirra-core --release --test search -- --ignored --nocapture` | pass, exit 0 | REQ-SRCH-02: 200 queries over 10,448 games, max 1.2655 ms, median 387.2 µs |
+| 2026-12-16 | P2, run 6 | `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm e2e`, `pnpm contrast`, `pnpm budget`, `cargo metadata --locked` | pass, exit 0 each | Vitest 1 of 1; Playwright 4 of 4 with the axe scan; 63 of 63; stand-in 14,848 bytes, limit 30,720 |
+| 2026-12-16 | P2, run 6 | Copy rules, path and name, placeholder, tracked files and private terms scans | pass, 0 hits each | 1 placeholder allowed on record (badge figures) |
