@@ -172,3 +172,8 @@ One row per gate command, written after the command ran. Raw output worth keepin
 | 2026-12-16 | P3, run 2 | `cargo test -p mirra-core --release --test search -- --ignored --nocapture` | pass, exit 0 | REQ-SRCH-02: 200 queries over 10,448 games, max 946.6 µs, median 377.4 µs |
 | 2026-12-16 | P3, run 2 | `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm e2e`, `pnpm contrast`, `pnpm budget`, `cargo metadata --locked` | pass, exit 0 each | Vitest 1 of 1; Playwright 4 of 4 with the axe scan; 63 of 63; stand-in 14,848 bytes, limit 30,720 |
 | 2026-12-16 | P3, run 2 | Copy rules, path and name, placeholder, tracked files and private terms scans | pass, 0 hits each | On the 27 files changed at scan time |
+| 2026-12-16 | P3, run 3 | `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings` | pass, exit 0 each | After the second review and its fixes; 6 unused workspace dependency warnings, the Tauri pins for P4 |
+| 2026-12-16 | P3, run 3 | `cargo test --workspace` | pass, exit 0 | 182 passed, 1 ignored (process 31, variety 14, store 19; the minutes-plus-one test moved from variety to process) |
+| 2026-12-16 | P3, run 3 | `cargo test -p mirra-core --release --test search -- --ignored --nocapture` | pass, exit 0 | REQ-SRCH-02: 200 queries over 10,448 games, max 2.9541 ms, median 722 µs (limit 5 ms) |
+| 2026-12-16 | P3, run 3 | `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm e2e`, `pnpm contrast`, `pnpm budget`, `cargo metadata --locked` | pass, exit 0 each | Vitest 1 of 1; Playwright 4 of 4 with the axe scan; 63 of 63; stand-in 14,848 bytes, limit 30,720 |
+| 2026-12-16 | P3, run 3 | Copy rules, path and name, placeholder, tracked files and private terms scans | pass, 0 hits each | On the 19 files changed since the P3 commits |
