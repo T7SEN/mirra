@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/mirra-core"]
+members = ["crates/mirra-core", "crates/mirra-stand-in", "xtask"]
 
 [workspace.package]
 version = "0.1.0"
@@ -33,3 +33,18 @@ proptest = "=1.12.0"
 unwrap_used = "deny"
 expect_used = "deny"
 panic = "deny"
+
+# Workspace-wide because lto and panic cannot be set per package. The stand-in needs
+# panic = "abort" in every profile: a no_std binary has no unwinding runtime.
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Size first for the stand-in only; the core keeps the default speed level for the search budget.
+[profile.release.package.mirra-stand-in]
+opt-level = "z"
