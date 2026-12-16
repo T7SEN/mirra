@@ -10,3 +10,14 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+postcard.workspace = true
+zstd.workspace = true
+nucleo-matcher.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
