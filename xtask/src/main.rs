@@ -5,6 +5,7 @@ mod launch;
 mod list;
 mod pathcheck;
 mod size;
+mod snapshot;
 mod spike;
 
 use std::env;
@@ -23,8 +24,9 @@ pub struct Env {
 const USAGE: &str = "usage: cargo xtask <task>\n\
     \n\
     tasks:\n  \
-    stand-in-size   build the release stand-in and check it against the size limit\n  \
-    spike           start the stand-in under a real game's path (run by hand only)";
+    stand-in-size      build the release stand-in and check it against the size limit\n  \
+    spike              start the stand-in under a real game's path (run by hand only)\n  \
+    refresh-snapshot   read Discord's live list and rewrite the bundled snapshot";
 
 fn main() -> ExitCode {
     match run() {
@@ -54,6 +56,12 @@ fn run() -> Result<(), String> {
                 .map(|_| ())
         }
         Some((task, rest)) if task == "spike" => spike::run(rest, &env),
+        Some((task, rest)) if task == "refresh-snapshot" => {
+            if !rest.is_empty() {
+                return Err(format!("refresh-snapshot takes no arguments\n{USAGE}"));
+            }
+            snapshot::run(&env)
+        }
         Some((task, _)) => Err(format!("unknown task {task:?}\n{USAGE}")),
         None => Err(USAGE.to_owned()),
     }

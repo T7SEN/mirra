@@ -2,6 +2,7 @@
 // Mirra by T7SEN (https://github.com/T7SEN). Attribution term: see NOTICE.
 
 use super::*;
+use mirra_core::exe_safety::{MAX_NAME_UNITS, PathRefusal};
 use std::fs;
 use tempfile::TempDir;
 
@@ -26,44 +27,17 @@ fn accepts_plain_names() {
 fn refuses_unsafe_names() {
     let long = format!("{}.exe", "a".repeat(MAX_NAME_UNITS - 3));
     assert_eq!(long.encode_utf16().count(), MAX_NAME_UNITS + 1);
+    // A few of each kind; the core's own tests cover the rules in full.
     let cases = [
         "",
-        "..\\x.exe",
         "../x.exe",
         "C:\\x.exe",
-        "\\x.exe",
-        "/x.exe",
-        "x.exe\\",
         "x.exe/",
-        "a//b.exe",
-        "a/./b.exe",
-        "a/../b.exe",
         "con.exe",
-        "CON",
-        "a/nul/b.exe",
-        "COM1.txt.exe",
-        "lpt9.exe",
-        "com\u{b9}.exe",
-        "con .exe",
-        ">javaw.exe",
-        "a:b.exe",
-        "a<b.exe",
-        "a|b.exe",
-        "a?b.exe",
-        "a*b.exe",
-        "a\"b.exe",
-        "a\u{1}b.exe",
-        "a\u{7f}b.exe",
         "a\u{85}b.exe",
-        "discord.exe",
         "MIRRA-SELFTEST.EXE",
-        "bin/Steam.exe",
         "game.bat",
-        "game",
         ".exe",
-        "a/b./c.exe",
-        "a/b /c.exe",
-        "game.exe.",
         long.as_str(),
     ];
     for name in cases {
@@ -72,24 +46,53 @@ fn refuses_unsafe_names() {
 }
 
 #[test]
-fn device_rule_leaves_similar_names_alone() {
-    for name in [
-        "console.exe",
-        "com10.exe",
-        "lpt.exe",
-        "nully/b.exe",
-        "auxiliary.exe",
+fn reasons_come_from_the_core() {
+    for (name, refusal) in [
+        ("../x.exe", PathRefusal::DotSegment),
+        ("C:\\x.exe", PathRefusal::ForbiddenChar(':')),
+        ("\\x.exe", PathRefusal::Rooted),
+        ("a\u{85}b.exe", PathRefusal::ControlChar),
+        ("a/nul/b.exe", PathRefusal::DeviceName("nul".to_owned())),
     ] {
-        assert!(check_relative(name).is_ok(), "{name} should pass");
+        assert_eq!(check_relative(name).unwrap_err(), refusal.to_string());
+    }
+    assert!(check_relative("game.bat").unwrap_err().contains(".exe"));
+}
+
+#[test]
+fn every_reserved_name_is_refused() {
+    for name in RESERVED {
+        let err = check_relative(name).unwrap_err();
+        assert!(err.contains("reserved"), "{name}: {err}");
+        let upper = format!("bin/{}", name.to_uppercase());
+        assert!(check_relative(&upper).is_err(), "{upper}");
     }
 }
 
 #[test]
-fn reserved_list_is_lowercase_and_complete() {
-    assert_eq!(RESERVED.len(), 34);
-    for name in RESERVED {
-        assert_eq!(*name, name.to_lowercase());
-        assert!(name.ends_with(".exe"));
+fn agrees_with_the_core_on_usable_names() {
+    // The spike must refuse exactly what the app refuses, whichever rule decides it.
+    for name in [
+        "content/minecraft.exe",
+        "console.exe",
+        "com10.exe",
+        "game.bat",
+        ".exe",
+        "a/b./c.exe",
+        "bin/Steam.exe",
+        "con .exe",
+        ">javaw.exe",
+    ] {
+        let exe = Executable {
+            name: name.to_owned(),
+            os: "win32".to_owned(),
+            is_launcher: false,
+        };
+        assert_eq!(
+            check_relative(name).is_ok(),
+            exe_safety::is_usable(&exe),
+            "{name}"
+        );
     }
 }
 

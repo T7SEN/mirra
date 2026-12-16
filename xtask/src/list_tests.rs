@@ -117,8 +117,23 @@ fn no_match_lists_similar_names() {
 
 #[test]
 fn picks_minecraft_content_exe() {
-    let entry: Value = serde_json::from_str(MINECRAFT).unwrap();
+    let mut entry: Value = serde_json::from_str(MINECRAFT).unwrap();
     assert_eq!(pick_executable(&entry).unwrap(), "content/minecraft.exe");
+    // The pick follows the core's sorted order, so Discord reordering the list changes nothing.
+    entry["executables"].as_array_mut().unwrap().reverse();
+    assert_eq!(pick_executable(&entry).unwrap(), "content/minecraft.exe");
+}
+
+#[test]
+fn pick_keeps_discord_spelling() {
+    let entry = json!({"id": "5", "name": "Fixture", "executables": [
+        {"is_launcher": false, "name": "Win64\\Game.exe", "os": "win32"}
+    ]});
+    assert_eq!(pick_executable(&entry).unwrap(), "Win64\\Game.exe");
+    assert_eq!(
+        pick_named(&entry, "win64/game.exe").unwrap(),
+        "Win64\\Game.exe"
+    );
 }
 
 #[test]
@@ -137,7 +152,7 @@ fn reports_why_nothing_qualifies() {
     let entry = json!({"id": "6", "name": "Nothing", "executables": [
         {"is_launcher": true, "name": "launcher.exe", "os": "win32"},
         {"is_launcher": false, "name": "game", "os": "linux"},
-        {"arguments": null, "is_launcher": false, "name": "a.exe", "os": "win32"},
+        {"arguments": "-x", "is_launcher": false, "name": "a.exe", "os": "win32"},
         {"is_launcher": false, "name": "../escape.exe", "os": "win32"},
         {"is_launcher": false, "name": "steam.exe", "os": "win32"}
     ]});
@@ -146,9 +161,23 @@ fn reports_why_nothing_qualifies() {
     assert!(reasons[0].contains("launcher"));
     assert!(reasons[1].contains("linux"));
     assert!(reasons[2].contains("arguments"));
+    assert!(reasons[3].contains("\"..\""), "{}", reasons[3]);
     assert!(reasons[4].contains("reserved"));
-    assert!(pick_executable(&json!({"id": "7", "name": "Empty"})).is_err());
-    assert!(pick_executable(&json!({"id": "8", "executables": []})).is_err());
+    assert_eq!(
+        pick_executable(&json!({"id": "7", "name": "Empty"})).unwrap_err(),
+        vec!["the entry lists no executables".to_owned()]
+    );
+    let malformed = pick_executable(&json!({"id": "8", "executables": []})).unwrap_err();
+    assert!(malformed[0].contains("malformed"), "{malformed:?}");
+}
+
+#[test]
+fn null_arguments_count_as_none() {
+    // The core reads `"arguments": null` as no arguments, and the pick agrees with it.
+    let entry = json!({"id": "6", "name": "Null", "executables": [
+        {"arguments": null, "is_launcher": false, "name": "a.exe", "os": "win32"}
+    ]});
+    assert_eq!(pick_executable(&entry).unwrap(), "a.exe");
 }
 
 #[test]
