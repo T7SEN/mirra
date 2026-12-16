@@ -99,65 +99,61 @@ fn every_reachable_phase_loads_back() -> TestResult {
     Ok(())
 }
 
-/// REQ-VAR-05: a run file whose shape no run function makes, such as a pause around a finished
-/// run or a current game that is already finished, which would replay games already counted, or
-/// a gap longer than the configured wait, is renamed to variety.bad.json and no run loads.
+/// REQ-VAR-05: a run file that could start a finished game again or count its minutes twice,
+/// such as one whose current game already finished, is renamed to variety.bad.json and no run
+/// loads; so is one in a shape no run function makes, such as a pause around a finished run or a
+/// gap longer than the configured wait.
 #[test]
 fn run_with_impossible_phase_is_kept_aside() -> TestResult {
-    let gap = |left_ms| Phase::Gap { index: 0, left_ms };
-    let paused = |phase| Phase::Paused(Box::new(phase));
-    let mut no_gap = fresh_run();
-    no_gap.config.gap_secs = 0;
-    no_gap.phase = gap(1);
+    let gap = |index, left_ms| Phase::Gap { index, left_ms };
     let playing = |index, played_ms| Phase::Playing { index, played_ms };
+    let paused = |phase| Phase::Paused(Box::new(phase));
     let with_finished = |phase, finished: &[u64]| Run {
         phase,
         finished: finished.to_vec(),
         ..fresh_run()
     };
+    // Each of these would start a finished game again or credit minutes never played. The
+    // `[102]` cases have the right length and the wrong games, so a check that compares only
+    // lengths fails them.
     let replays = [
         with_finished(Phase::Idle, &[101]),
         with_finished(playing(0, 0), &[101]),
         with_finished(paused(playing(0, 0)), &[101]),
-        with_finished(
-            Phase::Gap {
-                index: 0,
-                left_ms: 1,
-            },
-            &[101],
-        ),
-        with_finished(playing(1, 0), &[]),
-        with_finished(playing(5, 0), &[101, 102]),
+        with_finished(gap(0, 1), &[101]),
+        with_finished(paused(gap(0, 1)), &[101]),
+        with_finished(playing(1, 0), &[102]),
+        with_finished(paused(playing(1, 0)), &[102]),
+        with_finished(gap(1, 1), &[102]),
         with_finished(playing(0, 60_000), &[]),
-        with_finished(Phase::Done, &[101]),
-        with_finished(Phase::Failed { game_id: 101 }, &[101]),
-        with_finished(Phase::Failed { game_id: 999 }, &[]),
+        with_finished(paused(playing(0, 60_000)), &[]),
         Run {
             queue: vec![101, 101],
             ..fresh_run()
         },
     ];
-    let bad = [
-        paused(Phase::Idle),
-        paused(Phase::Done),
-        paused(Phase::Failed { game_id: 101 }),
-        paused(paused(Phase::Playing {
-            index: 0,
-            played_ms: 0,
-        })),
-        gap(5_001),
-        paused(gap(5_001)),
-        gap(u64::MAX),
+    let mut no_gap = fresh_run();
+    no_gap.config.gap_secs = 0;
+    no_gap.phase = gap(0, 1);
+    // No run function makes these; the end states among them replay nothing, but a file holding
+    // one is damaged.
+    let impossible = [
+        with_finished(playing(1, 0), &[]),
+        with_finished(playing(5, 0), &[101, 102]),
+        with_finished(Phase::Done, &[101]),
+        with_finished(Phase::Failed { game_id: 101 }, &[101]),
+        with_finished(Phase::Failed { game_id: 102 }, &[102]),
+        with_finished(Phase::Failed { game_id: 999 }, &[]),
+        with_finished(paused(Phase::Done), &[101, 102]),
+        with_finished(paused(Phase::Idle), &[]),
+        with_finished(paused(Phase::Failed { game_id: 101 }), &[]),
+        with_finished(paused(paused(playing(0, 0))), &[]),
+        with_finished(gap(0, 5_001), &[]),
+        with_finished(paused(gap(0, 5_001)), &[]),
+        with_finished(gap(0, u64::MAX), &[]),
+        no_gap,
     ];
-    let runs = bad
-        .into_iter()
-        .map(|phase| Run {
-            phase,
-            ..fresh_run()
-        })
-        .chain([no_gap])
-        .chain(replays);
-    for run in runs {
+    for run in replays.into_iter().chain(impossible) {
         let probe = MemFs::new(base_time());
         save_run(&probe, &run)?;
         let bytes = probe
@@ -165,7 +161,7 @@ fn run_with_impossible_phase_is_kept_aside() -> TestResult {
             .ok_or("save_run wrote no file")?;
         let fs = MemFs::new(base_time());
         fs.insert(Path::new(VARIETY_PATH), &bytes, base_time());
-        assert_eq!(load_run(&fs)?, None, "{:?}", run.phase);
+        assert_eq!(load_run(&fs)?, None, "{:?} {:?}", run.phase, run.finished);
         assert_eq!(fs.contents(Path::new(VARIETY_BAD_PATH)), Some(bytes));
         assert!(!fs.exists(Path::new(VARIETY_PATH)));
     }

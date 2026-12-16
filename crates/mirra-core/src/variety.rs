@@ -206,10 +206,11 @@ pub fn plan(
 }
 
 impl Run {
-    /// True when the run has a shape the run functions produce: the finished games are the queue
-    /// up to the current one, a game still playing has time left, a pause holds a playing game
-    /// or a gap, and a gap never owes more than the configured wait. A hand-edited file outside
-    /// that, such as a pause around a finished run, would replay games already counted.
+    /// True when a saved run is safe to resume: the finished games are the queue up to the
+    /// current one, the queue holds no repeat, a game still playing has time left, a pause holds
+    /// a playing game or a gap, and a gap never owes more than the configured wait. Every run the
+    /// run functions produce passes. A hand-edited file that fails, such as one whose current game
+    /// already finished, could start a finished game again or count its minutes twice.
     pub fn phase_is_consistent(&self) -> bool {
         let mut seen = HashSet::new();
         if !self.queue.iter().all(|&id| seen.insert(id)) {
