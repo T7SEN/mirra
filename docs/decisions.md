@@ -98,3 +98,21 @@ Each entry records a departure from the project brief, or a choice the brief lea
 - Decision: if `GdiplusStartup` fails at run time, the stand-in draws the same layout with plain GDI (`FillRect` and `DrawTextW`): the base color, a square tile with the first letter, the game name, the dot with "Running" and the one line of text. That path shows no icon. With GDI+ working, the PNG icon fills a rounded tile through a texture brush, which keeps the corners smooth.
 - Reason: the plan's fallback was GDI with a BMP icon written by the shell, kept for the case where GDI+ does not work on the PC at all. GDI+ worked on the build PC (three self-test runs, two with a PNG icon), so the BMP path is not built. The text-only fallback keeps the window readable if GDI+ fails to start on another machine. If gdiplus.dll is missing outright, the stand-in does not start, because the import is static.
 - Source: build and self-test checks, 2026-12-16.
+
+## D-018 A stable pick of the stand-in path
+
+- Decision: `pick_launch_executable` sorts a game's usable executables by their relative name, lowercased with `/` separators, in plain character order, and takes the first. Names that are equal under that key count once, keeping the spelling that sorts first as written. A usable executable is `win32`, not a launcher, a safe relative name, an `.exe` file and not on the reserved list. xtask's spike uses the same rules from mirra-core.
+- Reason: Discord returns an entry's executables in a different order from one read to the next. On 2026-12-16 two reads gave Minecraft the same executables in two orders, so "the first usable executable" changed between reads, and with it the stand-in's path. Sorting makes the pick depend only on which names are listed. For Minecraft the pick is `content/minecraft.exe`, the path Discord showed as playing in under 4 seconds in the P1 spike. A list change that adds or removes a name can still move the pick; keeping the chosen path for each game would remove that too, but needs the settings store, so it was not chosen.
+- Source: T7SEN, 2026-12-16, "Sort usable names (Recommended)".
+
+## D-019 A Discord error is not shown as offline
+
+- Decision: `Notice` gains a third variant, `DiscordError(u16)`, for an HTTP error status from Discord. A missing connection and a timeout stay `Notice::Offline`. The shell picks its copy from the notice and from the source, so a saved copy is never called the built-in list.
+- Reason: the planned `Notice` had only `Offline` and `ListChanged`, so a 403 or a 503 from Discord would have told a user who is online that they are offline. Mirra never shows one error as another.
+- Source: P2 review, 2026-12-16.
+
+## D-020 A much shorter list does not replace a good one
+
+- Decision: a list from Discord that parses but holds fewer than half as many games as the cached list (or as the bundled snapshot when there is no cache) is treated as a changed list. Mirra keeps the copy it has, shows `Notice::ListChanged` and does not write the new list.
+- Reason: without a floor, a list with one launchable game would replace a cache of more than 10,000 games with no notice. The refresh that builds the snapshot already refuses fewer than 5,000 games. Half leaves room for Discord to drop entries from its list.
+- Source: P2 review, 2026-12-16.

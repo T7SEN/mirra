@@ -98,3 +98,28 @@ One row per gate command, written after the command ran. Raw output worth keepin
 | 2026-12-16 | P1, run 3 | `cargo xtask spike --game "Minecraft" --dry-run`, and again with `--exe "content/minecraft.exe"` | pass, exit 0 each | Without `--exe` this read picked the javaw.exe path; with it, `content/minecraft.exe`. Creates, copies and starts nothing |
 | 2026-12-16 | P1, run 3 | Path and name, copy rules, placeholder, tracked files and private terms scans | pass, 0 hits each | |
 | 2026-12-16 | P1 | `cargo xtask spike --game "Minecraft" --exe "content/minecraft.exe" --minutes 2`, run by hand with Discord open | pass, reported by T7SEN | Discord showed Minecraft as playing in under 4 seconds from starting the command, as T7SEN reported (REQ-STAND-06). Second path tested: `content/minecraft.exe`. docs/results/2026-12-16-detection-spike.txt |
+| 2026-12-16 | P2 | `cargo xtask refresh-snapshot` (one read of the live list) | pass, exit 0 | 25,764 entries; 10,448 games and 11,136 executables kept; 0 executables named mirra-selftest.exe; 2,245,344 bytes of JSON, 508,317 bytes at zstd level 19 (REQ-LIST-04) |
+| 2026-12-16 | P2, run 1 | `cargo fmt --all --check` | pass, exit 0 | |
+| 2026-12-16 | P2, run 1 | `cargo clippy --workspace --all-targets -- -D warnings` | pass, exit 0 | 7 unused workspace dependency warnings (pins for P3 and P4) |
+| 2026-12-16 | P2, run 1 | `cargo test --workspace` | pass, exit 0 | 112 passed, 1 ignored: core badges 6, catalog 8, exe_safety 10, gamelist 7, search 5; stand-in 18; xtask 58 |
+| 2026-12-16 | P2, run 1 | `cargo test -p mirra-core --release --test search -- --ignored` | pass, exit 0 | `fast_on_bundled`: 10,448 games, 200 queries, max 2.132 ms, median 676.4 µs, limit 5 ms (REQ-SRCH-02, REQ-PERF-05) |
+| 2026-12-16 | P2, run 1 | `pnpm typecheck` | pass, exit 0 | |
+| 2026-12-16 | P2, run 1 | `pnpm lint` | pass, exit 0 | |
+| 2026-12-16 | P2, run 1 | `pnpm test` | pass, exit 0 | 1 of 1 |
+| 2026-12-16 | P2, run 1 | `pnpm e2e` | pass, exit 0 | 4 of 4 with axe |
+| 2026-12-16 | P2, run 1 | `pnpm contrast` | pass, exit 0 | 63 of 63 |
+| 2026-12-16 | P2, run 1 | `pnpm budget` | pass, exit 0 | Stand-in 14,848 bytes, limit 30,720; no installer built yet |
+| 2026-12-16 | P2, run 1 | `cargo metadata --locked` | pass, exit 0 | REQ-DEV-01 |
+| 2026-12-16 | P2, run 1 | Copy rules, path and name, placeholder, tracked files and private terms scans | pass, 0 hits each | 1 placeholder allowed on record (badge figures) |
+| 2026-12-16 | P2, run 2 | `cargo fmt --all --check` | pass, exit 0 | After the review fixes |
+| 2026-12-16 | P2, run 2 | `cargo clippy --workspace --all-targets -- -D warnings` | pass, exit 0 | 7 unused workspace dependency warnings (pins for P3 and P4) |
+| 2026-12-16 | P2, run 2 | `cargo test --workspace` | pass, exit 0 | 113 passed, 1 ignored: core badges 6, catalog 9, exe_safety 10, gamelist 7, search 5; stand-in 18; xtask 58 |
+| 2026-12-16 | P2, run 2 | `cargo test -p mirra-core --release --test search -- --ignored` | pass, exit 0 | `fast_on_bundled`: 10,448 games, 200 queries, max 2.3773 ms, median 558 µs, limit 5 ms (REQ-SRCH-02, REQ-PERF-05) |
+| 2026-12-16 | P2, run 2 | `pnpm typecheck` | pass, exit 0 | |
+| 2026-12-16 | P2, run 2 | `pnpm lint` | pass, exit 0 | |
+| 2026-12-16 | P2, run 2 | `pnpm test` | pass, exit 0 | 1 of 1 |
+| 2026-12-16 | P2, run 2 | `pnpm e2e` | pass, exit 0 | 4 of 4 with axe |
+| 2026-12-16 | P2, run 2 | `pnpm contrast` | pass, exit 0 | 63 of 63 |
+| 2026-12-16 | P2, run 2 | `pnpm budget` | pass, exit 0 | Stand-in 14,848 bytes, limit 30,720; no installer built yet |
+| 2026-12-16 | P2, run 2 | `cargo metadata --locked` | pass, exit 0 | REQ-DEV-01 |
+| 2026-12-16 | P2, run 2 | Copy rules, path and name, placeholder, tracked files and private terms scans | pass, 0 hits each | 1 placeholder allowed on record (badge figures) |
