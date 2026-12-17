@@ -1,0 +1,48 @@
+[package]
+name = "mirra-app"
+description = "Mirra's Windows tray app: the tray, the window and the commands the UI calls"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "mirra"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { workspace = true }
+
+[dependencies]
+mirra-core = { path = "../../crates/mirra-core" }
+tauri = { workspace = true, features = ["tray-icon"] }
+tauri-plugin-single-instance = { workspace = true }
+tauri-plugin-autostart = { workspace = true }
+tauri-plugin-global-shortcut = { workspace = true }
+tauri-plugin-opener = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+reqwest = { workspace = true }
+thiserror = { workspace = true }
+fastrand = { workspace = true }
+windows-sys = { workspace = true, features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_System_Threading",
+] }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+# The stand-in's own argument parser, so start_passes_args checks the shell's quoting against it.
+mirra-stand-in = { path = "../../crates/mirra-stand-in" }
+
+[features]
+# Set by `tauri build`: embeds the built UI instead of loading the dev server.
+custom-protocol = ["tauri/custom-protocol"]
+# The P4 tray memory spike: adds `--spike-cycles <n>`. Never part of a release.
+spike = []
+
+[lints]
+workspace = true
