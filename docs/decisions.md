@@ -128,3 +128,51 @@ Each entry records a departure from the project brief, or a choice the brief lea
 - Decision: the process tracker, the Variety run and the settings store keep the planned names and tests, with these changes. Tracker calls also take the file system and the clock, because they write the session file and stamp the start time. A tracker exists only after the leftover cleanup ran. A stop returns an error when the terminate call fails, and the record stays. Starting a game stops the running one first, and a failed stop starts nothing new. If the session file cannot be saved after a start, the new stand-in is stopped again and the error says whether that worked. A failed run holds the game's id, and the shell writes the sentence with the game's name. Planning refuses a setting outside its range and a run with no game left. The run keeps a restart count per game and a flag, never saved, that says the stand-in was started by this process, so a run resumed after a restart starts its game again without using up its one restart. Pausing stops the stand-in. A settings or run file that cannot be read for a reason other than a missing file is reported, not replaced with defaults. A stop reads the creation time and ends the process through one open handle, so the PID cannot pass to another process in between, and a check that cannot be made is an error, never a sign the process is gone. Entries the startup cleanup could not stop are tried again at each start. A start that fails pauses the Variety run instead of counting as a crash. A start reports what the retry of the leftovers found, and a stop whose save fails still says whether it ended the process or found it gone. A run file whose settings are out of range, or whose state no run step produces, such as a current game that already finished, is set aside like a corrupt one, so no game is counted twice. A theme value that names no known theme, or a Library limit of 0, resets only that field; any other damaged value still sets the whole settings file aside. Repeated ids in the saved game lists are dropped on load. A session file that does not parse and cannot be set aside gets its own error. One call stops every stand-in before the copies are deleted, and the shell can list the leftovers after any call.
 - Reason: the planned shapes had no way to report a failed stop or a failed save, would have spent the restart on every resume, and would have let a later save overwrite a settings file Mirra could not read. Mirra never shows a failed stop as stopped or a failed save as saved. A paused stand-in would also have closed itself at its time limit and looked like an early death. Reading the creation time and ending the process in two separate calls by PID left a moment in which Windows could give that PID to another program.
 - Source: T7SEN, 2026-12-16, P3 plan answers; the handle, leftover, start-failure and settings-field changes come from the first P3 review; the start and stop reports, the run phase check, the list cleanup, the set-aside error and the stop-all call come from T7SEN's request to close the open P3 items and the second P3 review.
+
+## D-023 A list past the size cap reads as a changed list
+
+- Decision: `FetchError` gains `TooLarge`, for an answer whose body passes the 32 MiB cap. The catalog shows it as `Notice::ListChanged` and keeps the copy it has.
+- Reason: the three planned errors were no connection, a timeout and an HTTP status. A list Discord sent in full but that is too large to read fits none of them, and calling it offline or an error status would show one problem as another.
+- Source: P4 plan, 2026-12-17.
+
+## D-024 The stand-in is built into its own target folder for embedding
+
+- Decision: the app's build script runs `cargo build --release --locked -p mirra-stand-in` into `target\stand-in-embed`, without the outer build's compiler wrappers, and embeds the result with `include_bytes!`. Debug builds load the UI from the dev server address, so `cargo build`, `cargo clippy` and `cargo test` need no built UI; `tauri build` turns on `custom-protocol` and embeds `app/ui/dist`.
+- Reason: Mirra.exe must carry the stand-in so the portable zip is one file. A build script cannot wait on the target folder the outer build has locked, and the stand-in must be built the same way under clippy as under a release build. The MSVC linker stamps a time in each build, so the embedded copy is checked against the inner build's own output, not against `target\release`.
+- Source: P4 plan, 2026-12-17.
+
+## D-025 IPC uses snake_case fields and ids as strings
+
+- Decision: every type the UI receives keeps Rust's snake_case field names, and every Discord id is a string. The UI reads settings as `SettingsView`, where the pinned and recent ids become games and the played list becomes a count. `set_settings` takes `SettingsInput`, which holds only the fields the user edits. Pins change through `set_pinned`. The recent, played and tracked figures belong to the shell.
+- Reason: a u64 id does not fit a JavaScript number. One naming rule for the stored files and the IPC avoids a second set of names. A settings call that sent the whole file back could overwrite lists the shell had changed meanwhile.
+- Source: P4 plan, 2026-12-17.
+
+## D-026 Debug and spike builds use the dev identity
+
+- Decision: debug builds, and release builds with the `spike` feature, use the data root `%LOCALAPPDATA%\Mirra-dev\data\`. A debug build also sets its identifier to `com.t7sen.mirra-dev` and its product name to `Mirra-dev` at run time. `tauri.dev.conf.json` does the same for `tauri dev`. The autostart value is named after the data folder: `Mirra` in release, `Mirra-dev` in debug.
+- Reason: a plain `cargo build` reads only `tauri.conf.json`, so without this a debug build would share the release identifier and with it the single-instance lock (D-008). The spike measures a release build, but it is not a release and must not write under the release data root.
+- Source: P4 plan, 2026-12-17.
+
+## D-027 Shell behavior chosen at P4
+
+- Decision: Play while a Variety run is playing is refused: "A Variety run is playing. Pause or stop it first." Stop during a live run pauses the run. Delete all fake games pauses a live run, stops every stand-in and deletes every game folder except those of stand-ins still running, then says how many stayed and that they close by themselves. When session.json cannot be read or set aside at start, Mirra opens with Play and Variety off and says to restart it, then to move session.json out of the data folder if it happens again. A leftover that runs at a higher integrity level is logged only. Window icons come from Discord's CDN; the shell keeps a PNG only for the stand-in window. The 20 MB tray budget is judged on the private working set, with private bytes recorded beside it.
+- Reason: a Library start would stop the run's stand-in and spend its one restart. Deleting the files of a running stand-in fails or leaves a broken copy. Without the session file Mirra cannot know what already runs, so it starts nothing new. REQ-SHELL-01 names the private working set; private bytes also count pages that are not in memory.
+- Source: T7SEN, 2026-12-17, P4 plan answers.
+
+## D-028 TLS through rustls with aws-lc-rs
+
+- Decision: reqwest uses rustls with its default provider, aws-lc-rs (aws-lc-sys builds from source). The release Mirra.exe with the UI embedded is 8,670,720 bytes.
+- Reason: a build on the development PC (Windows 11, Visual Studio Build Tools, no CMake and no NASM on the path) compiled aws-lc-sys without extra tools, and the client builds without a network. ring through `rustls-no-provider` would add a feature and a provider install for no gain on this PC.
+- Source: P4 build test, 2026-12-17.
+
+## D-029 Shell tests use a test game name that core never reserves
+
+- Decision: shell tests over the fake process API give their test games the executable `mirra-test/mirra-shell-test.exe`, and `test_game_names_are_not_in_the_bundled_list` checks the bundled snapshot for it. Tests that start a real process still use only `mirra-selftest.exe`.
+- Reason: `mirra-selftest.exe` is on the core's reserved list, so `pick_launch_executable` refuses it and a shell test could never reach a start with it. These tests write the copy into a temp folder and never run it.
+- Source: P4 build, 2026-12-17.
+
+## D-030 Shell changes from the P4 review
+
+- Decision: every exit runs the Quit shutdown once (the driver stops, a playing run is paused and saved, the running stand-in is stopped), not only tray Quit. The window is built on its own thread, because the tray, the hotkey and a second launch call from main-thread handlers. A hotkey needs Ctrl, Alt or the Windows key. A saved hotkey Windows refused at start shows a notice, and saving it again retries it. An unreadable variety.json turns Variety off with a notice and is never written over. One catalog load runs at a time. The network client ignores proxy settings from the environment. The CSP allows images from `https://cdn.discordapp.com/app-icons/` only. Delete all fake games refuses a games folder that is a link.
+- Reason: Windows ending the session or an installer closing Mirra skipped the shutdown and left a stand-in running. Tauri documents that building a WebView2 window from an event handler can deadlock on Windows. A bare key as a hotkey takes that key from every app. A proxy would be a third host, and the CSP named the whole CDN where Mirra uses one path.
+- Source: P4 review, 2026-12-17.

@@ -1,0 +1,69 @@
+Tray memory spike, P4 (REQ-SHELL-01, REQ-PERF-01)
+Date: 2026-12-17
+Machine: Windows 11 Pro 10.0.26300, x64; WebView2 Runtime 159.0.4402.55
+Build: the minimal shell (tray icon, one menu, a window made on demand and destroyed on close,
+the ExitRequested guard), release profile, Rust 1.100.1, tauri 2.13.1, wry 0.58.2; mirra.exe,
+4,624,896 bytes; the built UI placeholder page embedded (custom-protocol)
+Data root: %LOCALAPPDATA%\Mirra-dev\data\ (the spike build uses the dev root)
+
+Commands:
+  pnpm build
+  cargo build -p mirra-app --release --features custom-protocol,spike   (3 min 19 s)
+  target\release\mirra.exe --spike-cycles 5   (started by the read script, PID 7224)
+
+What the spike does: waits 3 s, then five times builds the window, keeps it 2 s and destroys it,
+1 s apart; writes the time of the last close to data\logs\spike.log; keeps the tray alone for
+50 s; exits with code 0.
+
+How it was read: 10 s after the last close (measured: 10,013 ms), every process whose parent
+chain leads to PID 7224 (Win32_Process), with the private working set from
+Win32_PerfFormattedData_PerfProc_Process.WorkingSetPrivate and the private bytes from
+Get-Process PrivateMemorySize64. The private working set decides the 20 MB budget
+[T7SEN, 2026-12-17, "Private working set (Recommended)"]; private bytes are recorded beside it.
+
+Result:
+  processes in the tree: 1 (mirra.exe; no WebView2 process left after the fifth close)
+  private working set: 4,521,984 bytes (4.31 MB)
+  private bytes:       6,459,392 bytes (6.16 MB)
+  working set:        30,953,472 bytes (29.52 MB, shared pages included)
+  budget 20 MB on the private working set: pass
+
+spike.log:
+  cycle 1 to 5: opened=true destroyed=true, each about 3.2 s apart
+  exit 50 s after the last close; the exe exited by itself, exit code 0
+
+Other checks:
+  data\webview\EBWebView was created during the run, so WebView2 started in each cycle
+  no %LOCALAPPDATA%\com.t7sen.mirra* folder before or after the run (REQ-SHELL-09)
+
+This is the minimal shell. The read is repeated on the finished shell with the catalog and the
+search index loaded before P4 is done, as a report. The final number comes from T7SEN's PC
+on the installed release (docs/verify-on-pc.md, P7).
+
+Repeat on the finished shell (a report, not the gate)
+
+Date: 2026-12-17, 02:45:35 to 02:46:44
+Build: `cargo build -p mirra-app --release --features custom-protocol,spike`, 02:41:59 to 02:45:28, exit 0
+Run: same read script and method as above; the shell loaded Discord's list at start (data\cache\games.postcard, 1,115,254 bytes, written 02:45), so the catalog and its search index were in memory.
+Five cycles opened and destroyed; read 10,005 ms after the last close.
+Processes in the tree: 1 (mirra.exe, no WebView2 process)
+Private working set: 16,371,712 bytes (15.61 MB), budget 20,971,520 bytes: pass
+Private bytes: 19,542,016 (18.64 MB)
+Working set: 47,697,920
+Exited by itself, code 0. No com.t7sen.mirra* folder under %LOCALAPPDATA% before or after.
+Release Mirra.exe without the spike feature: 8,665,600 bytes.
+These figures were taken before the review fixes; the run below repeats them on the fixed shell.
+
+Repeat on the fixed shell, after the P4 review (a report, not the gate)
+
+Date: 2026-12-17, 03:17:44 to 03:18:53
+Build: `cargo build -p mirra-app --release --features custom-protocol,spike`, 03:16:20 to 03:17:37, exit 0
+Run: same read script and method, plus a second launch of the same exe after the read. The list came from the cache written at 02:45.
+Five cycles opened and destroyed; read 10,004 ms after the last close.
+Processes in the tree: 1 (mirra.exe, no WebView2 process)
+Private working set: 11,771,904 bytes (11.23 MB), budget 20,971,520 bytes: pass
+Private bytes: 15,245,312 (14.54 MB)
+Working set: 38,428,672
+Second launch: the new process exited by itself with code 0, and the first opened its window (6 WebView2 processes appeared under it), so the window opens from the single-instance handler.
+Exited by itself, code 0; mirra.log ends with the `quit` line the exit shutdown writes. No Mirra WebView2 process was left after the exit. No com.t7sen.mirra* folder under %LOCALAPPDATA% before or after.
+Release Mirra.exe without the spike feature, built 03:19:03 to 03:20:24: 8,670,720 bytes.
