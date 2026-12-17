@@ -44,4 +44,7 @@ pub enum FetchError {
     Http(u16),
     #[error("timed out")]
     Timeout,
+    /// Discord answered, but the body passed the size cap, so none of it was kept (D-023).
+    #[error("the answer passed the size cap")]
+    TooLarge,
 }

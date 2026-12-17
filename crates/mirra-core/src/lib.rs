@@ -16,7 +16,7 @@ pub mod store;
 pub mod traits;
 pub mod variety;
 
-pub use catalog::{Catalog, Notice, Source, load_catalog};
+pub use catalog::{Catalog, Notice, Source, load_catalog, refresh_catalog};
 pub use exe_safety::{is_safe_relative, pick_launch_executable};
 pub use gamelist::{ListError, parse_detectable};
 pub use model::{Executable, Game, LaunchTarget};

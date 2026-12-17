@@ -47,9 +47,20 @@ pub struct Catalog {
 
 /// Cache younger than a day, then Discord, then the copy in hand. Never fails.
 pub fn load_catalog(fs: &dyn Fs, fetcher: &dyn Fetcher, clock: &dyn Clock) -> Catalog {
+    load(fs, fetcher, Some(clock))
+}
+
+/// Discord whatever the cache's age, then the copy in hand, for a refresh the user asks for.
+/// The same checks guard the cache as in `load_catalog`. Never fails.
+pub fn refresh_catalog(fs: &dyn Fs, fetcher: &dyn Fetcher) -> Catalog {
+    load(fs, fetcher, None)
+}
+
+/// With a clock, a fresh cache is used without asking Discord.
+fn load(fs: &dyn Fs, fetcher: &dyn Fetcher, fresh_after: Option<&dyn Clock>) -> Catalog {
     let cache_path = Path::new(CACHE_PATH);
     let cached = match read_cache(fs, cache_path) {
-        Some(games) if is_fresh(fs, clock, cache_path) => {
+        Some(games) if fresh_after.is_some_and(|clock| is_fresh(fs, clock, cache_path)) => {
             return Catalog {
                 games,
                 source: Source::Cache,
@@ -90,11 +101,13 @@ pub fn bundled_games() -> Result<Vec<Game>, ListError> {
     parse_detectable(&json)
 }
 
-/// An HTTP status means Discord was reached, so it is never reported as offline (D-019).
+/// An HTTP status means Discord was reached, so it is never reported as offline (D-019). A
+/// body past the size cap is a list Mirra cannot use, so it reads as a changed list (D-023).
 fn notice_for(error: &FetchError) -> Notice {
     match error {
         FetchError::Http(status) => Notice::DiscordError(*status),
         FetchError::Offline | FetchError::Timeout => Notice::Offline,
+        FetchError::TooLarge => Notice::ListChanged,
     }
 }
 

@@ -13,6 +13,7 @@ use common::{
 use mirra_core::catalog::{CACHE_BAD_PATH, CACHE_MAX_AGE, CACHE_PATH, bundled_games};
 use mirra_core::{
     Executable, FetchError, Fs, Game, Notice, Source, load_catalog, parse_detectable,
+    refresh_catalog,
 };
 
 const OVERWATCH: &str = r#"{"id":"356875221078245376","name":"Overwatch","executables":[{"is_launcher":false,"name":"overwatch.exe","os":"win32"}],"icon_hash":"d20f9f39f2eec584dcdbc7b206786124","aliases":[]}"#;
@@ -82,6 +83,27 @@ fn fresh_cache_skips_network() {
     assert_eq!(fs.write_count(), 0);
 }
 
+/// REQ-LIST-02: a refresh asks Discord even while the cache is fresh, and keeps the cache when
+/// Discord fails.
+#[test]
+fn refresh_asks_discord_even_with_a_fresh_cache() {
+    let (fs, _) = fs_with_cache(hours(1)).unwrap();
+    let fetcher = FakeFetcher::returning(&discord_list());
+    let catalog = refresh_catalog(&fs, &fetcher);
+    let fresh = parse_detectable(&discord_list()).unwrap();
+    assert_eq!(catalog.source, Source::Discord);
+    assert_eq!(catalog.games, fresh);
+    assert_eq!(fetcher.calls(), 1);
+    assert_eq!(cache_contents(&fs), Some(fresh));
+
+    let (fs, bytes) = fs_with_cache(hours(1)).unwrap();
+    let catalog = refresh_catalog(&fs, &FakeFetcher::offline());
+    assert_eq!(catalog.source, Source::Cache);
+    assert_eq!(catalog.notice, Some(Notice::Offline));
+    assert_eq!(catalog.games, cached_games());
+    assert_eq!(fs.contents(cache_path()), Some(bytes));
+}
+
 /// REQ-LIST-02: a stale cache is replaced by Discord's list, and kept when Discord fails.
 #[test]
 fn stale_cache_refreshes_from_discord() {
@@ -124,12 +146,14 @@ fn stale_cache_refreshes_from_discord() {
     assert_eq!(fetcher.calls(), 1);
 
     // A failed read keeps the copy in hand: an HTTP status says Discord answered with an error,
-    // while a timeout or no connection says offline (D-019).
+    // while a timeout or no connection says offline (D-019), and a body past the size cap says
+    // the list changed (D-023).
     let bundled = bundled_games().unwrap();
     for (error, notice) in [
         (FetchError::Http(503), Notice::DiscordError(503)),
         (FetchError::Timeout, Notice::Offline),
         (FetchError::Offline, Notice::Offline),
+        (FetchError::TooLarge, Notice::ListChanged),
     ] {
         let (fs, bytes) = fs_with_cache(hours(25)).unwrap();
         let fetcher = FakeFetcher::new(vec![Err(error.clone())]);
