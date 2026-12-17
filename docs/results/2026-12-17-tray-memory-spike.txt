@@ -67,3 +67,56 @@ Working set: 38,428,672
 Second launch: the new process exited by itself with code 0, and the first opened its window (6 WebView2 processes appeared under it), so the window opens from the single-instance handler.
 Exited by itself, code 0; mirra.log ends with the `quit` line the exit shutdown writes. No Mirra WebView2 process was left after the exit. No com.t7sen.mirra* folder under %LOCALAPPDATA% before or after.
 Release Mirra.exe without the spike feature, built 03:19:03 to 03:20:24: 8,670,720 bytes.
+
+Checks on the shell after the review follow-ups (a report, not the gate)
+
+Date: 2026-12-17, 03:41 to 03:49
+Builds: `pnpm build`; `cargo build -p mirra-app --release --features custom-protocol,spike` (03:39:24 to 03:41:09); `cargo build -p mirra-app --features custom-protocol` (debug, dev identity, 03:41:45); `cargo build -p mirra-app --release --features custom-protocol` (03:46:15 to 03:47:36, 8,818,176 bytes). All exit 0.
+
+Spike, 03:41:51 to 03:43:01, same read script and second launch as above:
+Private working set 12,800,000 bytes (12.21 MB), one process, budget 20,971,520 bytes: pass.
+The second launch exited by itself with code 0 and the first opened its window (6 WebView2 processes).
+Exited by itself, code 0, with the `quit` log line; no Mirra WebView2 process left; no com.t7sen.mirra* folder.
+
+Hotkey and tray click, dev identity, 03:45:34 to 03:45:44:
+A settings.json with hotkey Ctrl+Alt+Shift+F11 was written to the dev data root (none was there) and removed after.
+The key press, sent by simulated input, opened the window; closing it destroyed WebView2.
+The tray icon sat behind "Show Hidden Icons". After that flyout opened, a left click on the icon opened the window; closing it destroyed WebView2.
+The app was then stopped by its PID.
+
+Startup error box, dev identity, 03:45:59 to 03:46:01:
+With a file at data\logs under a scratch LOCALAPPDATA, and with no LOCALAPPDATA, a "Mirra" dialog appeared each time and the process exited with code 1 once it closed. A unit test checks the box text; it was not read back from the dialog.
+
+Release identity beside the dev build, 03:48:42 to 03:49:06:
+Both stayed running after 10 s, so the two identities do not share a single-instance lock.
+Release tray-only private working set after 10 s: 12,578,816 bytes (12 MB), no WebView2 process.
+A second release launch exited with code 0 and the window opened in the release instance only; closing it destroyed WebView2.
+Release data root: cache, games, icons, logs, webview, session.json. startup_ms=46. No com.t7sen.mirra* folder.
+Before and after lists of %LOCALAPPDATA%, %APPDATA%, %TEMP% (names with mirra or EBWebView), HKCU\Software keys, the HKCU Run values, and HKCU\Software names holding "mirra" to depth 2: the only change was the new %LOCALAPPDATA%\Mirra folder. That folder was removed after the run, and nothing else was left.
+A first attempt at 03:47:57 stopped early because of a script error. Its two processes were stopped by PID and its %LOCALAPPDATA%\Mirra folder was removed before the second attempt.
+
+Startup time from the log (REQ-PERF-03, warm starts, not after a reboot): release builds 41, 46, 48, 49 and 57 ms against 500 ms. The debug build logged 489 ms, which does not count.
+
+Tray menu with test games, dev identity, 04:06:19 to 04:06:51
+
+Setup: LOCALAPPDATA pointed at a scratch folder, so the run did not touch the real dev data root. That data root was seeded with a fresh cache holding two made-up games, "Mirra Test Game One" and "Mirra Test Game Two". Both use the executable mirra-test/mirra-shell-test.exe, and neither that name nor the game names appear in the bundled snapshot of Discord's list. The seed also held settings.json, with Game One as a recent game, and variety.json, with a planned run of both games (1 minute each, no gap). A fresh cache means the app asked Discord for nothing. The menu was opened with a right click on the tray icon behind "Show Hidden Icons", and its items were read and clicked through the Win32 menu API, because UI Automation lists no items in this menu.
+
+1. Recent games > Mirra Test Game One: the stand-in started under data\games\<id>\mirra-test\ with --title "Mirra Test Game One" --max-minutes 720, and the menu then read "Now playing: Mirra Test Game One (00:00:04)".
+2. Stop: the stand-in exited.
+3. Resume Variety run: the run's first game started with --max-minutes 2, and variety.json moved to Playing at index 0.
+4. Stop: the stand-in exited and variety.json moved to Paused with 7,000 ms counted. The Resume item is gone from the menu after this, because the tray offers Resume only at start.
+5. Recent games > Mirra Test Game One again, then Quit while it ran: the app exited with code 0 and the stand-in was gone, and session.json was left empty.
+Leftover cleanup: an earlier attempt, stopped by PID after a script error, left a stand-in running (PID 42856). At the next start, Mirra stopped it on its PID and creation time; the log line reads "startup_cleanup stopped=1".
+
+Tray Resume for a paused run (D-032), dev identity, 04:12:31 to 04:13:16
+Same scratch setup as the tray menu check, reseeded. After a tray Stop paused the Variety run (Paused, 7,000 ms counted), the menu showed "Resume Variety run". Clicking it restarted the run's game with --max-minutes 2, and variety.json moved to Playing at index 0 with played_ms still 7,000. A tray Stop then stopped it. Steps 1 to 5 of the tray menu check passed again in the same run, and Quit exited with code 0.
+
+Installer build, install and uninstall, 04:13:39 to 04:17:45
+Build: `tauri build` (CLI 2.13.1) from the repo root, exit 0, 04:13:39 to 04:15:49. It downloaded nsis-3.13.zip from github.com/tauri-apps/binary-releases and nsis_tauri_utils.zip v0.6.1 from github.com/tauri-apps/nsis-tauri-utils, validated both hashes, and extracted them to new folders in the Tauri cache. The older NSIS folder there was left as it was. Installer: Mirra_0.1.0_x64-setup.exe, 3,589,156 bytes (budget 8,000,000; pnpm budget ok), SHA256 E2FA560DD891BE96FF12665780055B6B49479564D6ED2B5A0B3DC9672FE09A49.
+The check ran in a terminal of the user's own shell, so the registry reads are the machine's real ones.
+Install, silent (/S): exit code 0 in about 1 s, with no admin prompt. %LOCALAPPDATA%\Mirra held mirra.exe (8,818,688 bytes) and uninstall.exe. An uninstall entry appeared under HKCU\...\Uninstall\Mirra (DisplayName Mirra, version 0.1.0, publisher t7sen, NoModify and NoRepair 1). Other changes: a Start Menu shortcut, a desktop shortcut, and the key HKCU\Software\t7sen\Mirra. The Run values did not change.
+Installed app, run for 10 s: tray-only private working set 15,077,376 bytes (14.38 MB) against 20 MB, no WebView2 process, startup_ms=46. The data root held cache, games, icons, logs, webview and session.json, and no com.t7sen.mirra* folder appeared. The app was then stopped by its PID.
+Uninstall, silent with app data deleted (/S /DELETEAPPDATA, the switch that sets the same state as the "Delete app data" box): exit code 0. The uninstall entry and the whole %LOCALAPPDATA%\Mirra folder, data\ included, were gone within 1 s. Against the lists taken before the install, nothing was left in %LOCALAPPDATA%, %APPDATA%, %TEMP%, the Start Menu, the desktop, HKCU\Software, the Run values, the uninstall entries, or HKCU names holding "mirra" or "t7sen" to depth 3. No mirra process was left.
+Not covered: clicking the box in the uninstaller's window, a plain uninstall without deleting app data, and an update over an older version.
+Not among the places Mirra may write to (REQ-PRIV-02): the desktop shortcut and HKCU\Software\t7sen\Mirra, both NSIS defaults. Both were removed by this uninstall. By the template, a plain uninstall deletes HKCU\Software\t7sen\Mirra only when app data is deleted.
+T7SEN kept both as they are (D-033), and they are now named exceptions.

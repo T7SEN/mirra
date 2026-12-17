@@ -161,7 +161,7 @@ Each entry records a departure from the project brief, or a choice the brief lea
 
 ## D-028 TLS through rustls with aws-lc-rs
 
-- Decision: reqwest uses rustls with its default provider, aws-lc-rs (aws-lc-sys builds from source). The release Mirra.exe with the UI embedded is 8,670,720 bytes.
+- Decision: reqwest uses rustls with its default provider, aws-lc-rs (aws-lc-sys builds from source). The release Mirra.exe with the UI embedded is 8,818,176 bytes.
 - Reason: a build on the development PC (Windows 11, Visual Studio Build Tools, no CMake and no NASM on the path) compiled aws-lc-sys without extra tools, and the client builds without a network. ring through `rustls-no-provider` would add a feature and a provider install for no gain on this PC.
 - Source: P4 build test, 2026-12-17.
 
@@ -176,3 +176,21 @@ Each entry records a departure from the project brief, or a choice the brief lea
 - Decision: every exit runs the Quit shutdown once (the driver stops, a playing run is paused and saved, the running stand-in is stopped), not only tray Quit. The window is built on its own thread, because the tray, the hotkey and a second launch call from main-thread handlers. A hotkey needs Ctrl, Alt or the Windows key. A saved hotkey Windows refused at start shows a notice, and saving it again retries it. An unreadable variety.json turns Variety off with a notice and is never written over. One catalog load runs at a time. The network client ignores proxy settings from the environment. The CSP allows images from `https://cdn.discordapp.com/app-icons/` only. Delete all fake games refuses a games folder that is a link.
 - Reason: Windows ending the session or an installer closing Mirra skipped the shutdown and left a stand-in running. Tauri documents that building a WebView2 window from an event handler can deadlock on Windows. A bare key as a hotkey takes that key from every app. A proxy would be a third host, and the CSP named the whole CDN where Mirra uses one path.
 - Source: P4 review, 2026-12-17.
+
+## D-031 Shell follow-ups from the P4 review
+
+- Decision: every command runs on a blocking worker thread (`spawn_blocking`), and every tray action on a thread of its own, so the main thread never waits on the core lock. Each state change takes a numbered snapshot under the lock, and one gate sends the snapshots to the tray and the window, dropping any that a newer one overtook. A failed tray action shows a notice in the window, cleared by the next action that works. Quit sets a flag under the lock, so a Play, a Variety start or a Resume that was waiting for the lock is refused and starts no stand-in after the shutdown. If Mirra cannot set up its data folder at start, a Windows message box (`MessageBoxW`) says why before it exits. The call sits in `win_process.rs`, the one shell file allowed `unsafe`, and needs the windows-sys feature `Win32_UI_WindowsAndMessaging`. One network test opens a socket on 127.0.0.1 that never answers, to check the built client's timeout. Nothing reaches the network.
+- Reason: Tauri runs a command without `async` on the main thread, so a stop that waited for a slow stand-in, or for the lock, froze the tray and the window for up to 5 seconds. A snapshot taken before a Stop could reach the window after it and show the game as playing for up to a second. A tray failure and a data folder failure were only logged, where nobody sees them. T7SEN chose the message box.
+- Source: P4 review items 5, 6, 10, 14 and 15, and T7SEN, 2026-12-17 ("Message box (Recommended)").
+
+## D-032 Tray Resume for a paused Variety run
+
+- Decision: the tray menu shows "Resume Variety run" while a Variety run is paused, as well as while the resume offer after a restart waits. It calls `variety_resume`, which already resumes a paused run.
+- Reason: a tray Stop pauses a run, and the tray then had no way to resume it, so the window was the only way back to the run.
+- Source: T7SEN, 2026-12-17 ("Yes I do want one."), after the tray menu check.
+
+## D-033 The installer's desktop shortcut and install key stay
+
+- Decision: the NSIS installer keeps two Tauri defaults that were not on Mirra's list of places it may write to. The first is a desktop shortcut to Mirra itself, which an install adds, a silent one included. The second is the key `HKCU\Software\t7sen\Mirra`, which holds the install folder. An uninstall removes the shortcut. It removes the key only when "Delete app data" is ticked, so a plain uninstall leaves the key behind. Both join the named exceptions to REQ-PRIV-02.
+- Reason: the installer check on 2026-12-17 found both. T7SEN chose to keep Tauri's behavior rather than change the uninstall hook.
+- Source: T7SEN, 2026-12-17 ("If it creates the shortcut for Mirra it self then leave it." and "Leave it as is.").
