@@ -51,7 +51,7 @@ Private working set: 16,371,712 bytes (15.61 MB), budget 20,971,520 bytes: pass
 Private bytes: 19,542,016 (18.64 MB)
 Working set: 47,697,920
 Exited by itself, code 0. No com.t7sen.mirra* folder under %LOCALAPPDATA% before or after.
-Release Mirra.exe without the spike feature: 8,665,600 bytes.
+Release mirra.exe without the spike feature: 8,665,600 bytes.
 These figures were taken before the review fixes; the run below repeats them on the fixed shell.
 
 Repeat on the fixed shell, after the P4 review (a report, not the gate)
@@ -66,7 +66,7 @@ Private bytes: 15,245,312 (14.54 MB)
 Working set: 38,428,672
 Second launch: the new process exited by itself with code 0, and the first opened its window (6 WebView2 processes appeared under it), so the window opens from the single-instance handler.
 Exited by itself, code 0; mirra.log ends with the `quit` line the exit shutdown writes. No Mirra WebView2 process was left after the exit. No com.t7sen.mirra* folder under %LOCALAPPDATA% before or after.
-Release Mirra.exe without the spike feature, built 03:19:03 to 03:20:24: 8,670,720 bytes.
+Release mirra.exe without the spike feature, built 03:19:03 to 03:20:24: 8,670,720 bytes.
 
 Checks on the shell after the review follow-ups (a report, not the gate)
 
@@ -120,3 +120,17 @@ Uninstall, silent with app data deleted (/S /DELETEAPPDATA, the switch that sets
 Not covered: clicking the box in the uninstaller's window, a plain uninstall without deleting app data, and an update over an older version.
 Not among the places Mirra may write to (REQ-PRIV-02): the desktop shortcut and HKCU\Software\t7sen\Mirra, both NSIS defaults. Both were removed by this uninstall. By the template, a plain uninstall deletes HKCU\Software\t7sen\Mirra only when app data is deleted.
 T7SEN kept both as they are (D-033), and they are now named exceptions.
+
+Checks closed after the P4 commits, 04:39 to 04:53 (HEAD 09459a5)
+Full gate on HEAD, 04:39:35 to 04:40:14: 9 of 10 commands exited 0 on the first run (268 Rust tests passed, 1 ignored; UI 1; e2e 4 with axe; contrast 63 of 63; stand-in 14,848 bytes; installer 3,589,156 bytes). The search timing test failed once: 200 queries over 10,448 games, slowest 6.804 ms against 5 ms, median 644.8 µs. Three reruns at once passed with the slowest query at 1.594, 1.7448 and 1.6058 ms. The search code has not changed since P2, so the one slow query reads as machine noise, and it stays on record.
+Each commit on its own: 4515046 (core only) was extracted with git archive and built in a separate folder: clippy with -D warnings exit 0 (seven cargo notes for pins no crate used yet, which are not lints) and 183 tests passed, 1 ignored. 7720190 and 80776bb hold the same code as the docs-only commits after them, which the gate runs covered.
+Startup error box, text read back from the dialog (debug build): with a file at data\logs, "Mirra found a file at <path>\Mirra-dev\data\logs, where its data folder needs a folder. Move the file away, then start Mirra again."; with no LOCALAPPDATA, "Windows didn't give Mirra a local app data folder, so it can't start. Sign out of Windows and back in, then start Mirra again." Both boxes are titled Mirra and the app exited with code 1 after each was closed.
+Tray menu on the release build with the two test games under a scratch LOCALAPPDATA, 04:42:03 to 04:42:47: the same steps as the dev check passed (Play from Recent games, Stop, Resume Variety run, Stop pausing the run at 7,000 ms, Resume of the paused run keeping 7,000 ms, Play then Quit with exit code 0 and the stand-in gone). A first attempt at 04:41:43 stopped in the script before any click, because of a name clash in the script; that app was stopped by its PID.
+Cold start: the first start of the freshly built release exe logged startup_ms=563, over the 500 ms budget. Ten later starts, each into an empty data folder, logged 27 to 50 ms, three of them from fresh copies of the exe; the installed copy logged 46 to 53 ms on its first start in four installs. The 563 ms reading was not reproduced.
+Installer cases, in the user's own terminal, 04:51:15 to 04:51:43, with the 0.1.0 installer and a 0.1.1 installer built only for this check (the same code, version set on the command line; the 0.1.1 file was deleted after, and the release exe rebuilt as 0.1.0):
+A. Plain uninstall (/S) after a run and a marker file in data\: the program, the uninstall entry and both shortcuts were removed; data\ with the marker and HKCU\Software\t7sen\Mirra were kept.
+B. Reinstalling 0.1.0 over the kept data, then the 0.1.1 installer with /S over it: the uninstall entry read 0.1.1, the app started and logged version 0.1.1, and data\ with the marker was kept.
+C. The uninstaller with /S /DELETEAPPDATA /UPDATE, as an update runs it: data\ and the marker were kept, so the hook skips the delete in an update.
+D. The uninstaller window, with "Delete the application data" ticked by a button message (unticked before, ticked after) and Uninstall pressed: the window reached Close, and the program, data\, both shortcuts, the uninstall entry and HKCU\Software\t7sen\Mirra were all gone.
+After all four cases nothing was left against the lists taken before: %LOCALAPPDATA%, %APPDATA%, the Start Menu, the desktop, HKCU\Software, the Run values, the uninstall entries, and HKCU names holding "mirra" or "t7sen" to depth 3. No mirra process was left.
+Not covered: the installer window's own update path, where the 0.1.1 installer offers to uninstall 0.1.0 first and runs its uninstaller window. Its parts are covered by A (the box starts unticked and a plain uninstall keeps data) and D (ticking it deletes data).

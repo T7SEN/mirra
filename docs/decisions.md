@@ -32,7 +32,7 @@ Each entry records a departure from the project brief, or a choice the brief lea
 
 ## D-006 Choices in the approved setup plan
 
-- Decision: TypeScript 6.0.3 (replaced by D-009); Rust edition 2024; fastrand for the Variety shuffle; GDI+ drawing PNG icons in the stand-in; the stand-in embedded in Mirra.exe; the 15 executables that carry an `arguments` field skipped in v1; a release workflow without tauri-action.
+- Decision: TypeScript 6.0.3 (replaced by D-009); Rust edition 2024; fastrand for the Variety shuffle; GDI+ drawing PNG icons in the stand-in; the stand-in embedded in mirra.exe; the 15 executables that carry an `arguments` field skipped in v1; a release workflow without tauri-action.
 - Source: T7SEN, 2026-12-16, approval of the setup plan.
 
 ## D-007 Detectable list counts
@@ -138,7 +138,7 @@ Each entry records a departure from the project brief, or a choice the brief lea
 ## D-024 The stand-in is built into its own target folder for embedding
 
 - Decision: the app's build script runs `cargo build --release --locked -p mirra-stand-in` into `target\stand-in-embed`, without the outer build's compiler wrappers, and embeds the result with `include_bytes!`. Debug builds load the UI from the dev server address, so `cargo build`, `cargo clippy` and `cargo test` need no built UI; `tauri build` turns on `custom-protocol` and embeds `app/ui/dist`.
-- Reason: Mirra.exe must carry the stand-in so the portable zip is one file. A build script cannot wait on the target folder the outer build has locked, and the stand-in must be built the same way under clippy as under a release build. The MSVC linker stamps a time in each build, so the embedded copy is checked against the inner build's own output, not against `target\release`.
+- Reason: mirra.exe must carry the stand-in so the portable zip is one file. A build script cannot wait on the target folder the outer build has locked, and the stand-in must be built the same way under clippy as under a release build. The MSVC linker stamps a time in each build, so the embedded copy is checked against the inner build's own output, not against `target\release`.
 - Source: P4 plan, 2026-12-17.
 
 ## D-025 IPC uses snake_case fields and ids as strings
@@ -161,7 +161,7 @@ Each entry records a departure from the project brief, or a choice the brief lea
 
 ## D-028 TLS through rustls with aws-lc-rs
 
-- Decision: reqwest uses rustls with its default provider, aws-lc-rs (aws-lc-sys builds from source). The release Mirra.exe with the UI embedded is 8,818,176 bytes.
+- Decision: reqwest uses rustls with its default provider, aws-lc-rs (aws-lc-sys builds from source). The release mirra.exe with the UI embedded is 8,818,176 bytes.
 - Reason: a build on the development PC (Windows 11, Visual Studio Build Tools, no CMake and no NASM on the path) compiled aws-lc-sys without extra tools, and the client builds without a network. ring through `rustls-no-provider` would add a feature and a provider install for no gain on this PC.
 - Source: P4 build test, 2026-12-17.
 
