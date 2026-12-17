@@ -26,6 +26,9 @@ pub enum ShellError {
     /// session.json could not be read or set aside at start, so no tracker exists.
     #[error("no tracker: the session file was not usable at start")]
     NoTracker,
+    /// An action that starts a game, after the shutdown ran: Mirra is exiting.
+    #[error("Mirra is exiting")]
+    Quitting,
     /// Play, or a second run, while a Variety run is playing.
     #[error("a Variety run is playing")]
     VarietyPlaying,

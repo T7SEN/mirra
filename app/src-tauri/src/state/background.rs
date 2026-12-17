@@ -51,13 +51,13 @@ fn load_and_publish(app: &AppHandle, load: Load) {
         Ok(net) => fetch(&net, &shared.clock),
         Err(error) => fetch(&NoClient(error), &shared.clock),
     };
-    let state = {
+    let snapshot = {
         let mut core = shared.lock();
         core.catalog_fetching = false;
         core.set_catalog(catalog);
-        core.app_state(SystemTime::now())
+        core.snapshot(SystemTime::now())
     };
-    crate::commands::emit_app_state(app, state);
+    crate::publish::publish(app, snapshot);
 }
 
 /// Loads the catalog on a new thread (at startup a fresh cache first, on a refresh Discord

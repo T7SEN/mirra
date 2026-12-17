@@ -116,8 +116,8 @@ fn item(action: Option<TrayAction>, text: impl Into<String>, enabled: bool) -> T
     })
 }
 
-/// The menu, top to bottom: Now playing, Stop, Resume Variety run (only while the offer
-/// waits), Recent games, Open Mirra, Quit.
+/// The menu, top to bottom: Now playing, Stop, Resume Variety run (while the resume offer
+/// waits or the run is paused), Recent games, Open Mirra, Quit.
 pub fn tray_menu_items(state: &AppState) -> Vec<TrayEntry> {
     let moving = run_moving(state);
     let mut entries = vec![
@@ -128,7 +128,13 @@ pub fn tray_menu_items(state: &AppState) -> Vec<TrayEntry> {
             state.running.is_some() || moving,
         ),
     ];
-    if state.variety.as_ref().is_some_and(|run| run.resume_offer) {
+    // A tray Stop pauses a run, so the tray offers Resume for a paused run too, not only the
+    // offer after a restart.
+    if state
+        .variety
+        .as_ref()
+        .is_some_and(|run| run.resume_offer || matches!(run.phase, PhaseView::Paused { .. }))
+    {
         entries.push(item(
             Some(TrayAction::Resume),
             "Resume Variety run",

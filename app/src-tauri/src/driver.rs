@@ -12,8 +12,8 @@ use std::time::{Duration, Instant, SystemTime};
 
 use tauri::{AppHandle, Manager};
 
-use crate::commands::emit_app_state;
 use crate::logger;
+use crate::publish::publish;
 use crate::state::{AppState, Shared, spawn_icon_fetch};
 
 const TICK: Duration = Duration::from_secs(1);
@@ -84,9 +84,9 @@ fn run(app: &AppHandle) {
                 return None;
             }
             let report = core.tick(env, elapsed);
-            Some((report, core.app_state(SystemTime::now())))
+            Some((report, core.snapshot(SystemTime::now())))
         });
-        let Some((report, state)) = ticked else {
+        let Some((report, snapshot)) = ticked else {
             return;
         };
 
@@ -99,12 +99,11 @@ fn run(app: &AppHandle) {
             last_error = None;
         }
         spawn_icon_fetch(app, report.icon_fetches);
-        if !should_emit(report.changed, &state, last_state.as_ref()) {
+        if !should_emit(report.changed, &snapshot.state, last_state.as_ref()) {
             continue;
         }
-        crate::tray::post_refresh(app, state.clone());
-        emit_app_state(app, state.clone());
-        last_state = Some(state);
+        last_state = Some(snapshot.state.clone());
+        publish(app, snapshot);
     }
 }
 

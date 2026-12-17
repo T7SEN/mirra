@@ -13,6 +13,7 @@ mod install;
 mod logger;
 mod net;
 mod paths;
+mod publish;
 #[cfg(feature = "spike")]
 mod spike;
 mod state;
@@ -127,7 +128,7 @@ fn start(app: &AppHandle, root: PathBuf) {
         // The logs folder may be the one missing; this line is written only if it exists.
         logger::init(&root);
         logger::error("data folder", &error);
-        std::process::exit(1);
+        exit_with_box(&error);
     }
     logger::init(&root);
     logger::line(&format!("start version={}", app.package_info().version));
@@ -181,10 +182,17 @@ fn start(app: &AppHandle, root: PathBuf) {
     spike::start(app);
 }
 
+/// Mirra cannot run without its data folder and has no tray yet, so a box says why.
+fn exit_with_box(error: &paths::PathError) -> ! {
+    win_process::error_box("Mirra", &commands::startup_error_copy(error));
+    std::process::exit(1);
+}
+
 fn main() {
-    let Ok(root) = paths::data_root() else {
-        // No data root means no log either; nothing is shown.
-        std::process::exit(1);
+    let root = match paths::data_root() {
+        Ok(root) => root,
+        // No data root means no log either; the box is all there is.
+        Err(error) => exit_with_box(&error),
     };
     let mut context = tauri::generate_context!();
     if cfg!(any(debug_assertions, feature = "spike")) {

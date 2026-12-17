@@ -145,6 +145,9 @@ impl Core {
     /// not be checked: no time counts then and no restart is spent.
     pub fn tick(&mut self, env: &TrackerEnv<'_>, elapsed_ms: u64) -> TickReport {
         let mut report = TickReport::default();
+        if self.quitting {
+            return report;
+        }
         self.drop_closed_library_game(env, &mut report);
         if self.resume_offer || self.catalog.is_none() {
             return report;
@@ -211,6 +214,9 @@ impl Core {
         env: &TrackerEnv<'_>,
         config: RunConfig,
     ) -> Result<Vec<IconFetch>, ShellError> {
+        if self.quitting {
+            return Err(ShellError::Quitting);
+        }
         if self.tracker.is_none() {
             return Err(ShellError::NoTracker);
         }
@@ -245,6 +251,9 @@ impl Core {
     /// playing on disk; with `live` unset, its first tick starts the game without spending the
     /// restart.
     pub fn variety_resume(&mut self, env: &TrackerEnv<'_>) -> Result<Vec<IconFetch>, ShellError> {
+        if self.quitting {
+            return Err(ShellError::Quitting);
+        }
         if self.tracker.is_none() {
             return Err(ShellError::NoTracker);
         }

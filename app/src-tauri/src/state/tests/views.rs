@@ -84,3 +84,23 @@ fn empty_catalog_never_replaces_one_in_hand() -> TestResult {
     assert!(fixture.has_notice(NoticeKind::ListChanged));
     Ok(())
 }
+
+#[test]
+fn tray_failure_notice_shows_until_a_tray_action_works() -> TestResult {
+    let mut fixture = Fixture::new()?;
+    fixture.core.note_tray_result(Some("First failure.".into()));
+    fixture
+        .core
+        .note_tray_result(Some("Second failure.".into()));
+    let shown: Vec<_> = fixture
+        .core
+        .notices()
+        .into_iter()
+        .filter(|notice| notice.kind == NoticeKind::TrayFailed)
+        .collect();
+    assert_eq!(shown.len(), 1, "the newer failure replaces the older");
+    assert_eq!(shown[0].message, "Second failure.");
+    fixture.core.note_tray_result(None);
+    assert!(!fixture.has_notice(NoticeKind::TrayFailed));
+    Ok(())
+}

@@ -3,13 +3,13 @@
 
 //! `ProcessApi` on Windows (REQ-SHELL-07): `CreateProcessW` to start a stand-in,
 //! `GetProcessTimes` for its creation time, `TerminateProcess` only through the handle the
-//! tracker checked.
+//! tracker checked. Also the startup error box, so the shell's unsafe code stays in this file.
 
 use std::ffi::{OsStr, OsString};
 use std::io;
 use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
-use std::ptr::null;
+use std::ptr::{null, null_mut};
 
 use mirra_core::{Opened, ProcError, ProcHandle, ProcId, ProcessApi};
 use windows_sys::Win32::Foundation::{
@@ -20,6 +20,9 @@ use windows_sys::Win32::System::Threading::{
     CreateProcessW, GetCurrentProcess, GetProcessTimes, OpenProcess, PROCESS_INFORMATION,
     PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE, STARTUPINFOW,
     TerminateProcess, WaitForSingleObject,
+};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    MB_ICONERROR, MB_OK, MB_SETFOREGROUND, MessageBoxW,
 };
 
 const QUOTE: u16 = b'"' as u16;
@@ -112,6 +115,28 @@ pub fn current_process_created() -> Option<u64> {
 }
 
 /// `value` as a NUL-terminated UTF-16 string. A NUL inside would cut it short, so it is refused.
+/// An error box with an OK button, for a failure before Mirra has a tray or a window. Waits
+/// until the user closes it.
+pub fn error_box(title: &str, text: &str) {
+    let title = nul_terminated(title);
+    let text = nul_terminated(text);
+    // SAFETY: both pointers point to NUL-terminated UTF-16 buffers that live past the call, and
+    // a null owner window is allowed.
+    unsafe {
+        MessageBoxW(
+            null_mut(),
+            text.as_ptr(),
+            title.as_ptr(),
+            MB_OK | MB_ICONERROR | MB_SETFOREGROUND,
+        );
+    }
+}
+
+/// UTF-16 with a closing NUL. An inner NUL only cuts the text short, which is harmless here.
+fn nul_terminated(text: &str) -> Vec<u16> {
+    text.encode_utf16().chain(std::iter::once(0)).collect()
+}
+
 fn to_wide(value: &OsStr, what: &str) -> Result<Vec<u16>, ProcError> {
     let mut wide: Vec<u16> = value.encode_wide().collect();
     if wide.contains(&0) {

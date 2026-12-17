@@ -13,7 +13,7 @@ use mirra_core::{Game, Notice, Phase, Source, TrackerError};
 
 use super::{
     AppState, Core, GameView, NoticeKind, NoticeView, PhaseView, RunningView, SettingsView,
-    SourceView, VarietyView,
+    Snapshot, SourceView, VarietyView,
 };
 
 /// The most results `search` returns.
@@ -263,6 +263,15 @@ impl Core {
     }
 
     /// The whole state for `get_state` and every `state-changed` event.
+    /// The state for `publish`. Taken under the lock, so the numbers follow the lock's order.
+    pub fn snapshot(&mut self, now: SystemTime) -> Snapshot {
+        self.state_seq = self.state_seq.saturating_add(1);
+        Snapshot {
+            seq: self.state_seq,
+            state: self.app_state(now),
+        }
+    }
+
     pub fn app_state(&self, now: SystemTime) -> AppState {
         AppState {
             catalog_loading: self.catalog_loading,
@@ -307,5 +316,13 @@ impl Core {
     /// Drops every notice of `kind`, for one whose text carries a count.
     pub(crate) fn clear_notices(&mut self, kind: NoticeKind) {
         self.notices.retain(|n| n.kind != kind);
+    }
+
+    /// After a tray action: its failure copy replaces any earlier one, and a success clears it.
+    pub(crate) fn note_tray_result(&mut self, failure: Option<String>) {
+        self.clear_notices(NoticeKind::TrayFailed);
+        if let Some(message) = failure {
+            self.raise_notice(NoticeKind::TrayFailed, message);
+        }
     }
 }

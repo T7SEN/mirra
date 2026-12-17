@@ -92,6 +92,9 @@ impl Core {
     /// Starts a Library game, stopping the one running. Refused while a Variety run plays, and
     /// while no tracker exists.
     pub fn play(&mut self, env: &TrackerEnv<'_>, game_id: &str) -> Result<PlayOutcome, ShellError> {
+        if self.quitting {
+            return Err(ShellError::Quitting);
+        }
         if self.run_is_playing() {
             return Err(ShellError::VarietyPlaying);
         }
@@ -186,6 +189,7 @@ impl Core {
     /// Before exit (REQ-SHELL-12): pauses and saves a run that is playing, so the next start
     /// offers to resume it, then stops the stand-in still running.
     pub fn quit(&mut self, env: &TrackerEnv<'_>) -> QuitReport {
+        self.quitting = true;
         let mut report = QuitReport::default();
         if self.run_is_playing()
             && let Err(error) = self.pause_run(env)

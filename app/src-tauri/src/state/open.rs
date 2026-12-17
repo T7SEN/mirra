@@ -98,6 +98,8 @@ impl Core {
             run_unreadable,
             resume_offer,
             notices: Vec::new(),
+            state_seq: 0,
+            quitting: false,
         };
         (core, report)
     }

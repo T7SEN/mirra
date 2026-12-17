@@ -7,6 +7,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
+use std::thread;
 use std::time::SystemTime;
 
 use mirra_core::TrackerEnv;
@@ -14,8 +15,9 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Wry};
 
-use crate::commands::emit_app_state;
+use crate::commands::ui_error;
 use crate::logger;
+use crate::publish::publish;
 use crate::state::{AppState, Core, IconFetch, Shared, ShellError, spawn_icon_fetch};
 
 mod model;
@@ -152,22 +154,34 @@ pub fn post_refresh(app: &AppHandle, state: AppState) {
     }
 }
 
-/// Runs a tray action the way a command does: lock, act, take the state, let go of the lock, then update
-/// the tray and the window. A failure has no window to show it in, so it goes to the log.
-fn act(
-    app: &AppHandle,
-    what: &str,
-    f: impl FnOnce(&mut Core, &TrackerEnv<'_>) -> Result<Vec<IconFetch>, ShellError>,
-) {
+type Action =
+    Box<dyn FnOnce(&mut Core, &TrackerEnv<'_>) -> Result<Vec<IconFetch>, ShellError> + Send>;
+
+/// Runs a tray action on its own thread, so a stop that waits for a slow stand-in, or for the
+/// lock, never freezes the tray.
+fn act(app: &AppHandle, what: &'static str, action: Action) {
+    let handle = app.clone();
+    let spawned = thread::Builder::new()
+        .name("mirra-tray-action".into())
+        .spawn(move || run_action(&handle, what, action));
+    if let Err(error) = spawned {
+        logger::error(what, &error);
+    }
+}
+
+/// The way a command does it: lock, act, take a snapshot, let go of the lock, then publish. A
+/// failure has no window to show it in, so it becomes a notice the window shows when it opens,
+/// and goes to the log; a success clears an earlier one.
+fn run_action(app: &AppHandle, what: &str, action: Action) {
     let Some(shared) = app.try_state::<Shared>() else {
         return;
     };
-    let (result, state) = shared.with_core(|core, env| {
-        let result = f(core, env);
-        (result, core.app_state(SystemTime::now()))
+    let (result, snapshot) = shared.with_core(|core, env| {
+        let result = action(core, env);
+        core.note_tray_result(result.as_ref().err().map(|error| ui_error(error).message));
+        (result, core.snapshot(SystemTime::now()))
     });
-    refresh(app, &state);
-    emit_app_state(app, state);
+    publish(app, snapshot);
     match result {
         Ok(fetches) => spawn_icon_fetch(app, fetches),
         Err(error) => logger::error(what, &error),
@@ -210,13 +224,23 @@ fn on_menu_event(app: &AppHandle, id: &str) {
             }
         }
         TrayAction::Quit => quit(app),
-        TrayAction::Stop => act(app, "tray stop", |core, env| {
-            core.stop(env).map(|()| Vec::new())
-        }),
-        TrayAction::Resume => act(app, "tray resume", |core, env| core.variety_resume(env)),
-        TrayAction::Play(game_id) => act(app, "tray play", |core, env| {
-            core.play(env, &game_id)
-                .map(|outcome| outcome.icon_fetch.into_iter().collect())
-        }),
+        TrayAction::Stop => act(
+            app,
+            "tray stop",
+            Box::new(|core, env| core.stop(env).map(|()| Vec::new())),
+        ),
+        TrayAction::Resume => act(
+            app,
+            "tray resume",
+            Box::new(|core, env| core.variety_resume(env)),
+        ),
+        TrayAction::Play(game_id) => act(
+            app,
+            "tray play",
+            Box::new(move |core, env| {
+                core.play(env, &game_id)
+                    .map(|outcome| outcome.icon_fetch.into_iter().collect())
+            }),
+        ),
     }
 }

@@ -173,7 +173,7 @@ fn tray_play_waits_while_a_run_plays_or_nothing_can_start() {
     // A run in a gap runs nothing, but Stop still pauses it.
     assert!(lines(&entries).contains(&"Stop [on]".to_string()));
     assert!(lines(&entries).contains(&"  Test Game [off]".to_string()));
-    // No Resume item without the offer.
+    // No Resume item while the run moves and no offer waits.
     assert!(!lines(&entries).iter().any(|l| l.starts_with("Resume")));
 
     let mut no_tracker = state();
@@ -246,4 +246,38 @@ fn tray_rebuilds_only_when_the_shape_changes() {
         menu_shape(&tray_menu_items(&a)),
         menu_shape(&tray_menu_items(&loaded))
     );
+}
+
+#[test]
+fn tray_offers_resume_for_a_paused_run() {
+    let mut s = state();
+    s.variety = Some(run(
+        PhaseView::Paused {
+            inner: Box::new(PhaseView::Playing {
+                index: 0,
+                played_ms: 7_000,
+            }),
+        },
+        false,
+    ));
+    let entries = tray_menu_items(&s);
+    let text = lines(&entries);
+    assert!(
+        text.contains(&"Resume Variety run [on]".to_string()),
+        "{text:?}"
+    );
+    // Nothing runs while paused, so Stop has nothing to do.
+    assert!(text.contains(&"Stop [off]".to_string()), "{text:?}");
+
+    s.can_start = false;
+    let text = lines(&tray_menu_items(&s));
+    assert!(
+        text.contains(&"Resume Variety run [off]".to_string()),
+        "{text:?}"
+    );
+
+    s.can_start = true;
+    s.variety = Some(run(PhaseView::Done, false));
+    let text = lines(&tray_menu_items(&s));
+    assert!(!text.iter().any(|l| l.starts_with("Resume")), "{text:?}");
 }

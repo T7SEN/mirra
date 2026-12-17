@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Mirra by T7SEN (https://github.com/T7SEN). Attribution term: see NOTICE.
 
-//! No test here opens a socket: every request either is refused before it is sent or is never
-//! sent at all.
+//! Nothing here reaches the network. Every request is refused before it is sent or never sent,
+//! except one to a socket on 127.0.0.1 that never answers, which checks the built client's
+//! timeout.
 
 use std::error::Error;
 use std::io::{self, Read};
@@ -12,7 +13,8 @@ use mirra_core::FetchError;
 
 use super::{
     CapError, DeadlineReader, ErrorFacts, LIST_CAP, LIST_URL, MAX_REDIRECTS, Net, allowed_url,
-    client_config, follow_redirect, map_error, map_facts, map_read_error, read_capped,
+    build_client, client_config, follow_redirect, map_error, map_facts, map_read_error,
+    read_capped,
 };
 
 type TestResult = Result<(), Box<dyn Error>>;
@@ -230,6 +232,29 @@ fn client_has_timeouts() {
     assert!(!config.referer);
     assert_eq!(config.max_redirects, 3);
     assert_eq!(LIST_CAP, 32 * 1024 * 1024);
+}
+
+#[test]
+fn built_client_gives_up_on_a_silent_server() -> TestResult {
+    // Windows completes the connection from the listen queue and nothing ever answers, so the
+    // TLS handshake waits until the client's own timeout ends it.
+    let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
+    let url = format!("https://127.0.0.1:{}/", listener.local_addr()?.port());
+    let mut config = client_config("1.2.3");
+    config.total_timeout = Duration::from_millis(300);
+    let client = build_client(&config)?;
+    let started = Instant::now();
+    let Err(error) = client.get(&url).send() else {
+        return Err("a server that never answers gave a response".into());
+    };
+    assert!(error.is_timeout(), "{error:?}");
+    assert!(
+        started.elapsed() < Duration::from_secs(5),
+        "took {:?}",
+        started.elapsed()
+    );
+    drop(listener);
+    Ok(())
 }
 
 #[test]

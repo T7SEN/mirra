@@ -106,6 +106,8 @@ pub enum NoticeKind {
     StandInsKept,
     /// A file Mirra keeps (settings, the run, the session) could not be saved.
     SaveFailed,
+    /// A tray action failed; the tray has no place to say so, so the window shows it.
+    TrayFailed,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -215,6 +217,17 @@ pub struct Core {
     /// Notices raised by an action (a partial delete, a failed save), shown until the next
     /// action of the same kind succeeds.
     pub notices: Vec<NoticeView>,
+    /// Counts the snapshots taken, so `publish` can drop one that a newer one overtook.
+    pub state_seq: u64,
+    /// Set by `quit`. An action that was waiting for the lock when the shutdown took it must
+    /// not start a game after it, or that stand-in would outlive Mirra.
+    pub quitting: bool,
+}
+
+/// The state as it was at one moment under the lock, numbered in the order the lock was taken.
+pub struct Snapshot {
+    pub seq: u64,
+    pub state: AppState,
 }
 
 /// The managed state: the lock plus the stateless process API and clock.

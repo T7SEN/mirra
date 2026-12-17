@@ -8,8 +8,9 @@ use mirra_core::{
     ConfigError, FsError, ProcError, StopResult, StoreError, TrackerError, VarietyError,
 };
 
-use super::{COMMANDS, ui_error};
+use super::{COMMANDS, startup_error_copy, ui_error};
 use crate::install::InstallError;
+use crate::paths::PathError;
 use crate::state::ShellError;
 
 type TestResult = Result<(), Box<dyn Error>>;
@@ -135,6 +136,7 @@ fn every_error() -> Vec<ShellError> {
     }));
     all.extend([
         ShellError::NoTracker,
+        ShellError::Quitting,
         ShellError::VarietyPlaying,
         ShellError::UnknownGame,
         ShellError::RunUnreadable,
@@ -215,5 +217,33 @@ fn ipc_command_list_matches_shell() -> TestResult {
     let names =
         handler_names(include_str!("../main.rs")).ok_or("no generate_handler! in main.rs")?;
     assert_eq!(names, COMMANDS);
+    Ok(())
+}
+
+#[test]
+fn startup_error_box_names_the_path_and_passes_voice_rules() -> TestResult {
+    let path = PathBuf::from(r"E:\Profiles\someone\Mirra\data\logs");
+    let all = [
+        PathError::NoLocalAppData,
+        PathError::Create {
+            path: path.clone(),
+            source: std::io::Error::from(std::io::ErrorKind::PermissionDenied),
+        },
+        PathError::Link(path.clone()),
+        PathError::NotAFolder(path.clone()),
+    ];
+    for error in &all {
+        let copy = startup_error_copy(error);
+        if let Some(problem) = voice_problem(&copy) {
+            return Err(format!("{error:?}: {problem}").into());
+        }
+        assert!(copy.contains("start Mirra again"), "{copy}");
+        if !matches!(error, PathError::NoLocalAppData) {
+            assert!(
+                copy.contains(r"E:\Profiles\someone\Mirra\data\logs"),
+                "{copy}"
+            );
+        }
+    }
     Ok(())
 }

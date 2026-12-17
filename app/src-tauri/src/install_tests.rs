@@ -50,8 +50,30 @@ fn embedded_stand_in_matches_build() -> TestResult {
         STAND_IN == built.as_slice(),
         "the embedded stand-in differs"
     );
-    assert!(STAND_IN.starts_with(b"MZ"));
     assert!(STAND_IN.len() <= 30_720, "{} bytes", STAND_IN.len());
+    // The bytes must be the stand-in Mirra means to start, not just any file the build copied:
+    // a 64-bit Windows GUI program, so no console window opens beside the game.
+    let u16_at = |at: usize| -> Result<u16, String> {
+        let bytes = STAND_IN.get(at..at + 2).ok_or(format!("no u16 at {at}"))?;
+        Ok(u16::from_le_bytes([bytes[0], bytes[1]]))
+    };
+    assert!(STAND_IN.starts_with(b"MZ"), "no DOS header");
+    let pe_bytes = STAND_IN.get(0x3C..0x40).ok_or("no PE offset")?;
+    let pe = usize::try_from(u32::from_le_bytes([
+        pe_bytes[0],
+        pe_bytes[1],
+        pe_bytes[2],
+        pe_bytes[3],
+    ]))?;
+    assert_eq!(
+        STAND_IN.get(pe..pe + 4),
+        Some(&b"PE\0\0"[..]),
+        "no PE signature"
+    );
+    assert_eq!(u16_at(pe + 4)?, 0x8664, "not x64");
+    let optional = pe + 24;
+    assert_eq!(u16_at(optional)?, 0x020B, "not PE32+");
+    assert_eq!(u16_at(optional + 68)?, 2, "not the Windows GUI subsystem");
     Ok(())
 }
 

@@ -191,3 +191,30 @@ fn unknown_and_bad_ids_are_refused() -> TestResult {
     assert_eq!(fixture.api.spawn_calls(), 0);
     Ok(())
 }
+
+#[test]
+fn nothing_starts_after_quit() -> TestResult {
+    let mut fixture = Fixture::new()?;
+    fixture.act(|core, env| core.variety_start(env, TWO_QUICK_GAMES_FOR_QUIT))?;
+    fixture.act(|core, env| core.quit(env));
+    let spawned = fixture.api.spawn_calls();
+    // Actions that were waiting for the lock when the shutdown took it.
+    let play = fixture.act(|core, env| core.play(env, "101"));
+    assert!(matches!(play, Err(ShellError::Quitting)), "{play:?}");
+    let resume = fixture.act(|core, env| core.variety_resume(env));
+    assert!(matches!(resume, Err(ShellError::Quitting)), "{resume:?}");
+    let start = fixture.act(|core, env| core.variety_start(env, TWO_QUICK_GAMES_FOR_QUIT));
+    assert!(matches!(start, Err(ShellError::Quitting)), "{start:?}");
+    let report = fixture.act(|core, env| core.tick(env, 5_000));
+    assert!(!report.changed);
+    assert_eq!(fixture.api.spawn_calls(), spawned);
+    assert_eq!(fixture.current(), None);
+    Ok(())
+}
+
+const TWO_QUICK_GAMES_FOR_QUIT: mirra_core::RunConfig = mirra_core::RunConfig {
+    count: 2,
+    minutes: 1,
+    gap_secs: 0,
+    skip_played: false,
+};
